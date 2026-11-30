@@ -293,7 +293,10 @@ begin
     return 'too many traps';
   end if;
 
-  foreach v_label in array['start', 'key', 'exit'] loop
+  for v_label in
+    select label
+    from (values ('start'::text), ('key'::text), ('exit'::text)) as labels(label)
+  loop
     v_error := public.traproom_validate_cell(p_layout -> v_label, v_width, v_height);
     if v_error is not null then
       return v_label || ': ' || v_error;
