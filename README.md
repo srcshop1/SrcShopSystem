@@ -63,7 +63,17 @@ supabase link --project-ref lqleyxgmqttbrvpcbfsv
 supabase db push
 ```
 
-Bu üç migration sırayla uygulanır:
+Üç migration toplam yaklaşık 1.077 satırdır ve şunları oluşturur: kullanıcı/profil tabloları, oda ve revision tabloları, oyun oturumları, doğrulanmış skorlar, beğeniler, RLS politikaları, liderlik görünümleri, Premium/VIP entitlement sistemi ve OWNER RPC’leri.
+
+SQL Editor kullanacaksan **tek dosya** hazırdır:
+
+```text
+supabase/traproom-all-in-one.sql
+```
+
+Bu dosyanın tamamını Supabase Dashboard → **SQL Editor** bölümüne tek seferde yapıştırıp **Run** tuşuna bas. `npm install`, `supabase link` veya `supabase functions deploy` komutları SQL Editor’a değil, bilgisayarının terminaline yazılır.
+
+CLI kullanmak istersen migration dosyaları sırayla uygulanır:
 
 ```text
 supabase/migrations/20261130000000_trap_room_backend.sql
@@ -71,7 +81,7 @@ supabase/migrations/20261130000001_profiles_entitlements.sql
 supabase/migrations/20261130000002_live_views_and_owner_tools.sql
 ```
 
-CLI kullanmak istemezsen dosyaları SQL Editor’a **sırayla ve tamamını** yapıştırabilirsin. Mevcut tabloların varsa önce yedek al; migration mevcut yapıyla çakışırsa körlemesine silme işlemi yapma.
+Mevcut tabloların varsa önce yedek al; migration mevcut yapıyla çakışırsa körlemesine silme işlemi yapma.
 
 ### 3. Edge Function’ları deploy et
 
