@@ -1,0 +1,12 @@
+# Link this directory to the real project with:
+#   supabase link --project-ref lqleyxgmqttbrvpcbfsv
+# Edge Functions require a valid Supabase access token when deployed, but no secret is
+# stored in this repository.
+
+project_id = "lqleyxgmqttbrvpcbfsv"
+
+[functions.game-session]
+verify_jwt = true
+
+[functions.delete-account]
+verify_jwt = true
