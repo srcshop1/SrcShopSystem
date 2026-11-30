@@ -1,65 +1,61 @@
-# TrapRoom — Supabase backend hazırlığı
+# TrapRoom
 
-Bu dalda **mobil oyun sitesi/frontend’i oluşturulmadı**. Yalnızca TrapRoom’un Supabase backend sözleşmesi hazırlanıyor: veritabanı şeması, RLS, yayınlama kuralları ve sunucu doğrulamalı Edge Functions.
+TrapRoom, oyuncuların 20–40 saniyelik tuzak odaları tasarlayıp yayınladığı ve başkalarının odalarından kaçtığı mobil öncelikli React/Vite uygulamasıdır.
 
-## Proje bilgisi
+Bu sürümde **web sitesi ve Supabase bağlantı kodu oluşturuldu**. Ancak gerçek Supabase verisinin kullanılabilmesi için aşağıdaki migration ve Edge Function komutlarının proje sahibi tarafından bir kez çalıştırılması gerekir. Daha önce çalıştırılmadıysa sorun değil; sıfırdan şu adımlarla yapılabilir.
 
-Supabase project ref:
+## Özellikler
+
+- Türkçe, İngilizce ve Almanca dil seçimi; bayraklı arayüz
+- 70+ ülke ile kayıt formu ve ülke sıralaması
+- Supabase Auth ile kayıt, giriş, e-posta doğrulama, şifre sıfırlama ve şifre değiştirme
+- Profil adı, ülke ve avatar URL’si düzenleme
+- Oda kodu/linki için altyapı
+- Oda keşfi, beğeni, oyun oturumu ve liderlik görünümleri
+- Dokunmatik oyun tahtası ve klavye kontrolleri
+- Oda tasarımcısında 120+ malzeme
+- Duvar, anahtar, çıkış ve en az iki görünür tuzak validasyonu
+- Taslak kaydetme, sunucu doğrulamalı test ve test edilmeden yayınlamayı engelleyen RPC
+- Sunucuda hareket replay’i, server time ile skor hesaplama ve aynı odadan sınırsız puanı engelleyen unique kural
+- Global #1 için dinamik KING rozeti; #2–3 için etiketsiz küçük XP ayrıcalıkları
+- Ülke #1 için tag’siz küçük sezon bonusu
+- OWNER için hologram renk geçişli rozet ve ayrı yönetim paneli
+- OWNER panelinde kullanıcı arama, profil düzenleme ve süreli / kalıcı Premium-VIP verme
+- VIP, Premium’dan daha yüksek ayrıcalık seviyesidir
+- Güvenli hesap silme Edge Function’ı
+- Capacitor’a dönüştürülebilecek mobil uyumlu Vite yapısı
+
+## Supabase bilgileri
 
 ```text
-lqleyxgmqttbrvpcbfsv
+Project ref: lqleyxgmqttbrvpcbfsv
+Project URL: https://lqleyxgmqttbrvpcbfsv.supabase.co
 ```
 
-Project URL:
+Publishable key `.env.local` içinde kullanılır. Publishable anahtar frontend’de kullanılabilen anahtardır; **service role key, database password veya yönetici şifresi frontend’e/GitHub’a konmaz**.
+
+## İlk kurulum — sırayla
+
+### 1. Supabase Auth
+
+Dashboard → **Authentication → Providers → Email**:
+
+- Email provider: Enabled
+- Confirm email: Enabled
+- Minimum password: en az 8 karakter
+
+Dashboard → **Authentication → URL Configuration** bölümüne ileride şu adresleri ekle:
 
 ```text
-https://lqleyxgmqttbrvpcbfsv.supabase.co
+http://localhost:5173/auth/callback
+https://CANLI-DOMAIN/auth/callback
 ```
 
-Publishable key repository’ye yazılmadı. Frontend yapılırken yalnızca `.env.local` içinde kullanılacak; `service_role` anahtarı hiçbir zaman frontend’e veya GitHub’a konmayacak.
+E-posta doğrulama ve şifre sıfırlama için canlı yayında özel SMTP (Resend, Brevo, Postmark, SendGrid veya SES) önerilir.
 
-## Hazırlanan dosyalar
+### 2. Migration’ları uygula
 
-- `supabase/migrations/20261130000000_trap_room_backend.sql`
-  - Kullanıcı profilleri ve benzersiz kullanıcı adları
-  - Taslak odalar ve sürümler
-  - Yayınlanmış, değiştirilemez oda revizyonları
-  - Oda beğenileri
-  - Oyun oturumları ve sunucu tarafından doğrulanan tamamlamalar
-  - Oda ve genel liderlik görünümleri
-  - RLS politikaları ve oda yayınlama RPC’si
-- `supabase/functions/game-session/index.ts`
-  - Yayınlanmış oda veya sahibin taslağı için oturum başlatır
-  - Hareketleri sunucuda tekrar oynatır
-  - Anahtar, duvar, tuzak ve çıkış kurallarını sunucuda kontrol eder
-  - Skoru telefondan kabul etmez; süre ve hareket sayısından sunucu üretir
-  - Aynı oyuncunun aynı odadan birden fazla puan almasını engeller
-- `supabase/functions/delete-account/index.ts`
-  - Kullanıcı adı + mevcut parola ile yeniden doğrulama ister
-  - Başarılı doğrulamadan sonra hesabı Supabase Auth üzerinden siler
-  - Profil, oda, oturum ve skor kayıtları foreign key cascade ile temizlenir
-- `supabase/functions/_shared/`
-  - CORS ve Supabase servis istemcisi yardımcıları
-- `supabase/config.toml`
-  - İki function için JWT doğrulamasını açık tutar
-
-## Supabase Dashboard’da yapılacaklar
-
-1. **Authentication → Providers → Email** bölümünde Email provider’ı aç.
-2. **Confirm email** seçeneğini aç.
-3. Geliştirmede Supabase’in e-posta servisi kullanılabilir. Gerçek kullanımda Authentication → SMTP bölümünde Resend, Brevo, Postmark, SendGrid veya SES gibi bir SMTP sağlayıcısı tanımla.
-4. Site henüz yapılmadığı için Site URL ve Redirect URL’leri şimdilik kesinleştirme. Frontend hazır olunca en azından şunlar eklenecek:
-
-   ```text
-   http://localhost:5173/auth/callback
-   https://CANLI-DOMAIN/auth/callback
-   ```
-
-5. Kullanıcı kayıt isteğinde `raw_user_meta_data.username` gönderilmesi gerekir. Migration bunu otomatik olarak `profiles` satırına dönüştürür. Kullanıcı adı kuralı: 3–24 karakter, İngilizce harf, rakam ve `_`.
-
-## Migration’ı uygulama
-
-Supabase CLI kurulu değilse resmi kurulum adımlarını takip et. Sonra repository kökünde:
+Repository kökünde Supabase CLI ile:
 
 ```bash
 supabase login
@@ -67,143 +63,105 @@ supabase link --project-ref lqleyxgmqttbrvpcbfsv
 supabase db push
 ```
 
-`supabase db push` çalıştırmadan önce migration dosyasını gözden geçir. Bu işlem mevcut bir projedeki aynı isimli tablolarla çakışırsa durur; mevcut veritabanını silmek için komut çalıştırma.
+Bu üç migration sırayla uygulanır:
 
-Dashboard’ın **SQL Editor** bölümünü kullanacaksan migration dosyasının tamamını tek seferde çalıştır. Önce boş veya yedeklenmiş bir proje üzerinde denemek daha güvenlidir.
+```text
+supabase/migrations/20261130000000_trap_room_backend.sql
+supabase/migrations/20261130000001_profiles_entitlements.sql
+supabase/migrations/20261130000002_live_views_and_owner_tools.sql
+```
 
-## Edge Functions’ı yayınlama
+CLI kullanmak istemezsen dosyaları SQL Editor’a **sırayla ve tamamını** yapıştırabilirsin. Mevcut tabloların varsa önce yedek al; migration mevcut yapıyla çakışırsa körlemesine silme işlemi yapma.
 
-Migration başarılı olduktan sonra:
+### 3. Edge Function’ları deploy et
 
 ```bash
 supabase functions deploy game-session
 supabase functions deploy delete-account
 ```
 
-Function’lar Supabase’in yönetilen ortamındaki şu secret’ları kullanır:
+Fonksiyonlar Supabase’in yönetilen ortamındaki otomatik secret’ları kullanır:
 
 - `SUPABASE_URL`
 - `SUPABASE_ANON_KEY`
 - `SUPABASE_SERVICE_ROLE_KEY`
 
-Bunlar kaynak koda yazılmamalı ve bana gönderilmemeli. `service_role` yalnızca Edge Function ortamında kalır.
+Bunları kaynak koda yazma ve sohbet üzerinden gönderme.
 
-## Function API sözleşmesi
+### 4. Luzy OWNER hesabını oluştur
 
-### Oturum başlatma
+Kullanıcının istediği `Luzy` hesabı güvenlik nedeniyle kaynak koduna veya frontend’e şifre olarak yazılmadı. Hesabı bir kez, service role anahtarını yalnızca kendi terminalinde kullanarak oluştur:
 
-Endpoint:
-
-```text
-POST https://lqleyxgmqttbrvpcbfsv.supabase.co/functions/v1/game-session
-Authorization: Bearer USER_ACCESS_TOKEN
-Content-Type: application/json
+```bash
+SUPABASE_URL="https://lqleyxgmqttbrvpcbfsv.supabase.co" \\
+SUPABASE_SERVICE_ROLE_KEY="TERMINALDEKİ_SERVICE_ROLE_KEY" \\
+OWNER_EMAIL="OWNER_EMAIL" \\
+OWNER_PASSWORD="OWNER_PASSWORD" \\
+OWNER_USERNAME="Luzy" \\
+npm run setup:owner
 ```
 
-Yayınlanmış oda:
+`OWNER_PASSWORD` değerini komuta sen yazarsın; repository’ye kaydedilmez. Script:
 
-```json
-{
-  "action": "start",
-  "roomId": "ROOM_UUID",
-  "mode": "play"
-}
+- Kullanıcı yoksa Auth hesabını oluşturur
+- Varsa parolasını günceller
+- E-posta doğrulamasını tamamlanmış yapar
+- `profiles.global_role = owner` yapar
+- TR ülke ve Türkçe profilini ayarlar
+
+Bu işlem yapılmadan hiçbir hesabın otomatik olarak oluşturulduğunu iddia etmiyoruz.
+
+## Frontend’i çalıştırma
+
+```bash
+npm install
+cp .env.example .env.local
 ```
 
-Oda koduyla da `roomId` yerine `code` gönderilebilir. Oda sahibi taslağını test etmek için:
+`.env.local` içine proje bilgilerini gir:
 
-```json
-{
-  "action": "start",
-  "roomId": "ROOM_UUID",
-  "mode": "owner_test"
-}
+```env
+VITE_SUPABASE_URL=https://lqleyxgmqttbrvpcbfsv.supabase.co
+VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_your_key_here
 ```
 
-Başarılı cevapta bir `sessionId` ve sunucunun kullandığı immutable layout snapshot’ı döner.
+Ardından:
 
-### Oturumu bitirme
-
-```json
-{
-  "action": "finish",
-  "sessionId": "SESSION_UUID",
-  "moves": ["right", "right", "down", "left"]
-}
+```bash
+npm run dev
 ```
 
-Geçerli hareketler `up`, `down`, `left`, `right` değerleridir. Duvara veya oda dışına hareket denemesi konumu değiştirmez ancak hareket sayılır. İstemcinin gönderdiği skor, süre veya başarı bayrağı dikkate alınmaz.
+Uygulama `http://localhost:5173` üzerinde açılır. Canlı bağlantı yapılandırılmışsa giriş yapılmadan kullanıcıya ait oyun/profil verisi gösterilmez; migration eksikse arayüz üstünde açıkça uyarı çıkar.
 
-Oda sahibi test oturumunu sunucuda başarıyla tamamladığında, yalnızca aynı `draft_version` hâlâ geçerliyse oda `last_tested_draft_version` ile işaretlenir. Taslak değişirse trigger tekrar test zorunluluğu oluşturur.
+## Güvenlik notları
 
-### Oda yayınlama
+- OWNER yetkisi frontend’den seçilemez; yalnızca service role ile yapılan kurulum veya veritabanı fonksiyonu ile verilir.
+- `rooms.status`, yayınlanmış revision, test version ve skor alanları client tarafından değiştirilemez.
+- Skor telefondan kabul edilmez. `game-session` Edge Function’ı sunucu snapshot’ı ve sunucu saatinden hareket replay’i yapar.
+- `room_completions` üzerinde oyuncu + oda unique kuralı vardır.
+- OWNER işlemleri `is_owner()` kontrolü yapan SECURITY DEFINER RPC’leri üzerinden yapılır.
+- Hesap silme mevcut parola ve kullanıcı adı doğrulaması ister; sonra Auth kullanıcısını cascade ile siler.
+- Kalan riskler: geçerli bir yolu önceden hesaplamak, hesap paylaşmak ve otomasyon kullanmak tamamen ortadan kaldırılamaz. Rate limit ve davranış analizi ileride eklenebilir.
 
-Frontend daha sonra şu RPC’yi çağıracak:
+## Mobil / Android
 
-```text
-supabase.rpc('publish_room', { p_room_id: roomId })
+Frontend Capacitor’a hazır olacak şekilde web standardı ve mobil kırılımlarla yazıldı. Web bağlantısı doğrulandıktan sonra:
+
+```bash
+npm run build
+npm install @capacitor/core @capacitor/cli @capacitor/android
+npx cap init TrapRoom com.traproom.app --web-dir dist
+npx cap add android
+npx cap copy
+npx cap open android
 ```
 
-RPC şunları zorunlu kılar:
+Android Studio’dan signed **AAB** üretilebilir. Android deep link’i kesinleşince Supabase Redirect URL listesine uygulama scheme’i eklenmelidir.
 
-- Odayı çağıran kullanıcının sahibi olması
-- Layout’un geçerli olması
-- En az bir duvar bulunması
-- En az iki tuzak bulunması
-- Anahtar, çıkış ve başlangıç noktalarının çakışmaması
-- Güncel taslağın başarıyla test edilmiş olması
+## Test edilenler
 
-Yayınlama immutable bir `room_revisions` satırı oluşturur. Oda sahibi sonraki taslağı düzenlerse önceki yayınlanmış sürüm oyunculara açık kalır; yeni sürüm ancak yeniden test edilip yayınlandıktan sonra görünür.
-
-## Layout formatı
-
-```json
-{
-  "version": 1,
-  "width": 6,
-  "height": 10,
-  "start": { "x": 0, "y": 0 },
-  "key": { "x": 2, "y": 4 },
-  "exit": { "x": 5, "y": 9 },
-  "walls": [{ "x": 1, "y": 1 }],
-  "traps": [
-    { "x": 3, "y": 4, "type": "spike" },
-    { "x": 4, "y": 7, "type": "saw" }
-  ]
-}
-```
-
-Boyut sınırları: genişlik 4–12, yükseklik 6–20. Desteklenen tuzak türleri: `spike`, `saw`, `fire`.
-
-## RLS ve hile sınırı
-
-- Kullanıcı yalnızca kendi profil kullanıcı adını güncelleyebilir.
-- Oda sahibi yalnızca kendi oda taslağını, başlığını ve açıklamasını değiştirebilir.
-- `status`, yayın revizyonu, test sürümü ve istatistik alanları client tarafından değiştirilemez.
-- `game_sessions` için client’a doğrudan okuma/yazma izni verilmez.
-- `room_completions` için client’a insert/update/delete izni verilmez.
-- Skor Edge Function tarafından sunucu saatinden, sunucuda tekrar oynatılan hareketlerden ve sunucunun oda snapshot’ından hesaplanır.
-- Aynı oyuncu ve oda için `room_completions` üzerinde tekil kısıt vardır; aynı odayı tekrar oynayarak sınırsız puan alınamaz.
-
-Bu yapı hileyi tamamen imkânsız yapmaz. Kötü niyetli biri geçerli bir yolun hareket dizisini önceden hesaplayabilir veya hesabını paylaşabilir. Ancak telefondan sahte skor, sahte süre veya sahte başarı göndererek veritabanına yazma yolu kapatılmıştır. Daha güçlü hile önleme için ileride rate limit, cihaz/oturum davranış analizi ve gerektiğinde replay imzası eklenebilir.
-
-## Hesap silme
-
-`delete-account` function’ı:
-
-1. Kullanıcının access token’ını doğrular.
-2. Kullanıcı adını ister.
-3. Mevcut parolayı Supabase Auth ile yeniden doğrular.
-4. Sadece doğrulama başarılıysa Auth kullanıcısını siler.
-
-OAuth-only kullanıcılar için parola yeniden doğrulaması henüz desteklenmiyor; bu durumda function hesabı silmez. Hesap silme arayüzü frontend yapılırken açık bir onay ve son uyarı göstermelidir.
-
-## Şu anda yapılmayanlar
-
-- Web sitesi veya mobil oyun arayüzü oluşturulmadı.
-- React/Vite/Capacitor projesi oluşturulmadı.
-- Gerçek Supabase projesine bu çalışma ortamından migration uygulanmadı.
-- Supabase e-posta/SMTP ayarları doğrulanmadı.
-- Edge Function’lar canlı projede deploy edilmedi.
-
-Bu nedenle şu an çalışan bir oyun demosu varmış gibi davranılmamalıdır. Önce migration ve function’lar Supabase projesinde uygulanıp doğrulanmalı; sonrasında frontend bu sözleşmeye bağlanabilir.
+- `npm run build` başarılı
+- TypeScript strict derleme başarılı
+- Vite production bundle oluşturuldu
+- Migration dosyaları PostgreSQL parser’dan geçti
+- Supabase hostuna canlı migration/deploy yapılmadı; bu adımlar yukarıdaki komutlarla proje sahibi tarafından çalıştırılmalıdır
