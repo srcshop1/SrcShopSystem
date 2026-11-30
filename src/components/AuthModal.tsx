@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { ArrowLeft, Check, Eye, EyeOff, Globe2, LockKeyhole, Mail, ShieldCheck, UserRound, X } from 'lucide-react';
 import { COUNTRIES } from '../data';
+import logoUrl from '../assets/traproom-logo.png';
 import { fetchProfile } from '../lib/api';
 import { isSupabaseConfigured, sendPasswordReset, signIn, signUp } from '../lib/supabase';
 import type { Language, Profile } from '../types';
@@ -59,7 +60,7 @@ export function AuthModal({ initialMode = 'login', language = 'tr', onClose, onS
 
   return <div className="modal-backdrop" onMouseDown={(event) => event.target === event.currentTarget && onClose()}><section className="auth-modal glass-panel">
     <button className="modal-close" onClick={onClose} aria-label="Kapat"><X size={19} /></button>
-    <div className="auth-logo"><img src="/assets/traproom-logo.png" alt="TrapRoom" /></div>
+    <div className="auth-logo"><img src={logoUrl} alt="TrapRoom" /></div>
     {mode !== 'reset' ? <><div className="auth-tabs"><button className={mode === 'login' ? 'active' : ''} onClick={() => setMode('login')}>Giriş Yap</button><button className={mode === 'register' ? 'active' : ''} onClick={() => setMode('register')}>Kayıt Ol</button></div><div className="auth-copy"><span className="eyebrow">{mode === 'login' ? 'KAÇIŞ EKİBİNE DÖN' : 'EKİBE KATIL'}</span><h2>{mode === 'login' ? 'Odan seni bekliyor.' : 'Kendi efsaneni kur.'}</h2><p>{mode === 'login' ? 'İlerlemeni, odalarını ve puanlarını hesabında sakla.' : 'Ülkeni seç, odanı tasarla ve dünya sıralamasına gir.'}</p></div></> : <div className="auth-copy"><button className="back-link" onClick={() => setMode('login')}><ArrowLeft size={15} /> Girişe dön</button><span className="eyebrow">HESABI KURTAR</span><h2>Yeni şifre bağlantısı</h2><p>Bağlantıyı e-posta adresine gönderelim.</p></div>}
     <form onSubmit={submit} className="auth-form">
       {mode === 'register' && <label><span>Kullanıcı adı</span><div className="input-wrap"><UserRound size={17} /><input value={username} onChange={(event) => setUsername(event.target.value)} placeholder="ör. trapustası" autoComplete="username" required minLength={3} maxLength={24} /></div><small>3–24 karakter, harf, rakam ve alt çizgi.</small></label>}
