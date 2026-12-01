@@ -49,6 +49,12 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     steps:
+      # The repository still has the old branch-based Pages source enabled.
+      # Give that automatic build time to finish, then publish the compiled Vite
+      # artifact last so the public URL always serves the actual application.
+      - name: Let the branch Pages build finish
+        run: sleep 45
+
       - name: Deploy site
         id: deployment
         uses: actions/deploy-pages@v4
