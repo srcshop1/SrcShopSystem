@@ -1,7 +1,6 @@
--- TrapRoom: all Supabase SQL in one pasteable script.
--- Paste this entire file into Supabase Dashboard -> SQL Editor -> Run.
--- It includes the schema, RLS, publication rules, profiles, entitlements,
--- owner tools, leaderboard views and security functions.
+-- TrapRoom database setup.
+-- Paste this complete file into Supabase Dashboard SQL Editor and run it.
+-- Do not add quotes, JSON wrappers, or markdown fences before or after this SQL.
 
 begin;
 
@@ -11,6 +10,7 @@ begin;
 -- This migration is intentionally frontend-independent. It provides the data model,
 -- RLS policies and server-side publication rules used by the future web/Capacitor app.
 -- Apply it with `supabase db push` after linking the project.
+
 
 
 create extension if not exists pgcrypto;
@@ -755,6 +755,7 @@ grant select on table public.global_leaderboard to anon, authenticated;
 -- SOURCE: 20261130000001_profiles_entitlements.sql
 -- TrapRoom account roles, country/language profiles and owner-managed entitlements.
 
+
 alter table public.profiles
   add column if not exists country_code text not null default 'TR',
   add column if not exists language text not null default 'tr',
@@ -939,6 +940,7 @@ grant select (id, username, country_code, language, avatar_url, global_role, cre
 -- SOURCE: 20261130000002_live_views_and_owner_tools.sql
 -- Keep public catalog/leaderboard views aligned with profile roles and countries.
 
+
 create or replace view public.published_room_catalog as
 select
   r.id,
@@ -975,17 +977,50 @@ left join public.room_revisions rr on rr.id = r.published_revision_id
 where r.status = 'published';
 
 create or replace view public.global_leaderboard as
+with ranked_players as (
+  select
+    rc.player_id,
+    p.username,
+    count(*)::integer as cleared_room_count,
+    sum(rc.score)::bigint as total_score,
+    row_number() over (
+      order by
+        sum(rc.score) desc,
+        count(*) desc,
+        min(rc.completed_at) asc,
+        rc.player_id asc
+    )::integer as leaderboard_rank,
+    p.country_code
+  from public.room_completions rc
+  join public.rooms r
+    on r.id = rc.room_id
+   and r.status = 'published'
+  join public.profiles p on p.id = rc.player_id
+  group by rc.player_id, p.username, p.country_code
+)
 select
-  rc.player_id,
-  p.username,
-  count(*)::integer as cleared_room_count,
-  sum(rc.score)::bigint as total_score,
-  rank() over (order by sum(rc.score) desc, count(*) desc, min(rc.completed_at) asc)::integer as leaderboard_rank,
-  p.country_code
-from public.room_completions rc
-join public.rooms r on r.id = rc.room_id and r.status = 'published'
-join public.profiles p on p.id = rc.player_id
-group by rc.player_id, p.username, p.country_code;
+  ranked_players.*,
+  ranked_players.leaderboard_rank = 1 as is_global_champion
+from ranked_players;
+
+create or replace function public.is_global_champion(
+  p_user_id uuid default auth.uid()
+)
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select exists (
+    select 1
+    from public.global_leaderboard gl
+    where gl.player_id = p_user_id
+      and gl.is_global_champion = true
+  );
+$$;
+
+grant execute on function public.is_global_champion(uuid) to anon, authenticated;
 
 create or replace function public.admin_update_profile(
   p_user_id uuid,

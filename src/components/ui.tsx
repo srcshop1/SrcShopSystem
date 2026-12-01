@@ -12,15 +12,15 @@ export function CountryBadge({ code }: { code?: string }) {
 
 export function TierBadge({ tier, compact = false }: { tier?: Tier; compact?: boolean }) {
   if (!tier || tier === 'none') return null;
-  const labels = { owner: 'OWNER', vip: 'VIP', premium: 'PREMIUM' };
-  const icons = { owner: '♛', vip: '◆', premium: '✦' };
+  const labels = { owner: 'OWNER', vip: 'VIP', premium: 'PREMIUM', champion: 'GLOBAL #1' };
+  const icons = { owner: '♛', vip: '◆', premium: '✦', champion: '♛' };
   return <span className={`tier-badge tier-${tier} ${compact ? 'is-compact' : ''}`}><span>{icons[tier]}</span>{labels[tier]}</span>;
 }
 
 export function Avatar({ name, avatarUrl, tier = 'none', size = 'md' }: { name: string; avatarUrl?: string; tier?: Tier; size?: 'sm' | 'md' | 'lg' }) {
   return <div className={`avatar avatar-${size} ${tier !== 'none' ? `avatar-${tier}` : ''}`}>
     {avatarUrl ? <img src={avatarUrl} alt="" /> : <span>{name.slice(0, 1).toUpperCase()}</span>}
-    {tier === 'owner' && <span className="avatar-crown">♛</span>}
+    {(tier === 'owner' || tier === 'champion') && <span className="avatar-crown">♛</span>}
   </div>;
 }
 

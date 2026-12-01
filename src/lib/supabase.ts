@@ -9,13 +9,13 @@ export const supabase = isSupabaseConfigured ? createClient(url!, key!, { auth: 
 export type AuthResult = { user: User | null; session: Session | null; error?: string };
 
 export async function signIn(email: string, password: string): Promise<AuthResult> {
-  if (!supabase) return { user: null, session: null, error: 'Supabase yapılandırılmadı.' };
+  if (!supabase) return { user: null, session: null, error: 'Hesap bağlantısı hazır değil.' };
   const { data, error } = await supabase.auth.signInWithPassword({ email, password });
   return { user: data.user, session: data.session, error: error?.message };
 }
 
 export async function signUp(email: string, password: string, username: string, countryCode: string, language: string): Promise<AuthResult> {
-  if (!supabase) return { user: null, session: null, error: 'Supabase yapılandırılmadı.' };
+  if (!supabase) return { user: null, session: null, error: 'Hesap bağlantısı hazır değil.' };
   const { data, error } = await supabase.auth.signUp({
     email,
     password,
@@ -29,14 +29,14 @@ export async function signOut(): Promise<void> {
 }
 
 export async function sendPasswordReset(email: string): Promise<string | undefined> {
-  if (!supabase) return 'Supabase yapılandırılmadı.';
+  if (!supabase) return 'Hesap bağlantısı hazır değil.';
   const redirectTo = `${window.location.origin}/auth/callback`;
   const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo });
   return error?.message;
 }
 
 export async function updatePassword(password: string): Promise<string | undefined> {
-  if (!supabase) return 'Supabase yapılandırılmadı.';
+  if (!supabase) return 'Hesap bağlantısı hazır değil.';
   const { error } = await supabase.auth.updateUser({ password });
   return error?.message;
 }

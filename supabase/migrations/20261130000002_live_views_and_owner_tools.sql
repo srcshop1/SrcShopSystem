@@ -37,17 +37,50 @@ left join public.room_revisions rr on rr.id = r.published_revision_id
 where r.status = 'published';
 
 create or replace view public.global_leaderboard as
+with ranked_players as (
+  select
+    rc.player_id,
+    p.username,
+    count(*)::integer as cleared_room_count,
+    sum(rc.score)::bigint as total_score,
+    row_number() over (
+      order by
+        sum(rc.score) desc,
+        count(*) desc,
+        min(rc.completed_at) asc,
+        rc.player_id asc
+    )::integer as leaderboard_rank,
+    p.country_code
+  from public.room_completions rc
+  join public.rooms r
+    on r.id = rc.room_id
+   and r.status = 'published'
+  join public.profiles p on p.id = rc.player_id
+  group by rc.player_id, p.username, p.country_code
+)
 select
-  rc.player_id,
-  p.username,
-  count(*)::integer as cleared_room_count,
-  sum(rc.score)::bigint as total_score,
-  rank() over (order by sum(rc.score) desc, count(*) desc, min(rc.completed_at) asc)::integer as leaderboard_rank,
-  p.country_code
-from public.room_completions rc
-join public.rooms r on r.id = rc.room_id and r.status = 'published'
-join public.profiles p on p.id = rc.player_id
-group by rc.player_id, p.username, p.country_code;
+  ranked_players.*,
+  ranked_players.leaderboard_rank = 1 as is_global_champion
+from ranked_players;
+
+create or replace function public.is_global_champion(
+  p_user_id uuid default auth.uid()
+)
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select exists (
+    select 1
+    from public.global_leaderboard gl
+    where gl.player_id = p_user_id
+      and gl.is_global_champion = true
+  );
+$$;
+
+grant execute on function public.is_global_champion(uuid) to anon, authenticated;
 
 create or replace function public.admin_update_profile(
   p_user_id uuid,

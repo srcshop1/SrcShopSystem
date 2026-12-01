@@ -1,6 +1,6 @@
 export type Page = 'home' | 'community' | 'create' | 'leaderboard' | 'profile' | 'settings' | 'admin';
 export type Language = 'tr' | 'en' | 'de';
-export type Tier = 'none' | 'premium' | 'vip' | 'owner';
+export type Tier = 'none' | 'premium' | 'vip' | 'champion' | 'owner';
 export type MaterialCategory = 'walls' | 'traps' | 'items' | 'exits' | 'props' | 'effects';
 
 export type Cell = { x: number; y: number };
@@ -45,6 +45,8 @@ export type Profile = {
   language: Language;
   avatarUrl?: string;
   globalRole: 'player' | 'owner';
+  globalRank?: number;
+  globalChampion?: boolean;
   tier: Tier;
   premiumUntil?: string | null;
   vipUntil?: string | null;

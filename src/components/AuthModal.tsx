@@ -24,7 +24,7 @@ export function AuthModal({ initialMode = 'login', language = 'tr', onClose, onS
     event.preventDefault();
     setError(''); setComplete('');
     if (!isSupabaseConfigured) {
-      setError('Supabase bağlantısı henüz yapılandırılmadı. Önce migration ve Auth ayarlarını tamamla.');
+      setError('Hesap bağlantısı henüz hazır değil. Lütfen biraz sonra tekrar dene.');
       return;
     }
     setBusy(true);
@@ -42,7 +42,7 @@ export function AuthModal({ initialMode = 'login', language = 'tr', onClose, onS
         if (result.user && result.session) {
           const profile = await fetchProfile(result.user.id);
           if (profile) onSuccess(profile);
-          else throw new Error('Profil oluşturuldu ancak okunamadı. Migration çalıştırıldı mı?');
+          else throw new Error('Profil oluşturuldu ancak okunamadı. Hesap kurulumu tamamlandı mı?');
         } else {
           setComplete('Kayıt tamamlandı. E-posta adresini doğruladıktan sonra giriş yapabilirsin.');
         }
@@ -50,7 +50,7 @@ export function AuthModal({ initialMode = 'login', language = 'tr', onClose, onS
         const result = await signIn(email, password);
         if (result.error || !result.user) throw new Error(result.error || 'Giriş yapılamadı.');
         const profile = await fetchProfile(result.user.id);
-        if (!profile) throw new Error('Profil bulunamadı. Supabase migration dosyalarını uygulamalısın.');
+        if (!profile) throw new Error('Profil bulunamadı. Hesap kurulumu tamamlandı mı?');
         onSuccess(profile);
       }
     } catch (submitError) {
@@ -72,6 +72,6 @@ export function AuthModal({ initialMode = 'login', language = 'tr', onClose, onS
       <NeonButton type="submit" className="auth-submit" disabled={busy} icon={busy ? <span className="spinner" /> : mode === 'register' ? <ShieldCheck size={17} /> : <LockKeyhole size={17} />}>{busy ? 'İşleniyor...' : mode === 'login' ? 'Güvenli giriş' : mode === 'register' ? 'Hesap oluştur' : 'Bağlantı gönder'}</NeonButton>
     </form>
     {mode === 'login' && <button className="forgot-button" onClick={() => setMode('reset')}>Şifremi unuttum</button>}
-    <div className="auth-note"><ShieldCheck size={14} /> Şifreler Supabase Auth tarafından korunur. <CountryBadge code={country} /></div>
+    <div className="auth-note"><ShieldCheck size={14} /> Şifrelerin güvenli hesap sistemi tarafından korunur. <CountryBadge code={country} /></div>
   </section></div>;
 }
