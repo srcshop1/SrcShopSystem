@@ -33,6 +33,10 @@ begin
       email,
       encrypted_password,
       email_confirmed_at,
+      confirmation_token,
+      email_change,
+      email_change_token_new,
+      recovery_token,
       raw_app_meta_data,
       raw_user_meta_data,
       created_at,
@@ -46,6 +50,10 @@ begin
       lower(v_email),
       crypt(v_password, gen_salt('bf')),
       timezone('utc', now()),
+      '',
+      '',
+      '',
+      '',
       '{"provider":"email","providers":["email"]}'::jsonb,
       jsonb_build_object(
         'username', v_username,
@@ -59,6 +67,12 @@ begin
     update auth.users
     set encrypted_password = crypt(v_password, gen_salt('bf')),
         email_confirmed_at = coalesce(email_confirmed_at, timezone('utc', now())),
+        confirmation_token = '',
+        email_change = '',
+        email_change_token_new = '',
+        recovery_token = '',
+        raw_app_meta_data = coalesce(raw_app_meta_data, '{}'::jsonb)
+          || '{"provider":"email","providers":["email"]}'::jsonb,
         raw_user_meta_data = coalesce(raw_user_meta_data, '{}'::jsonb)
           || jsonb_build_object(
             'username', v_username,
@@ -70,21 +84,25 @@ begin
   end if;
 
   insert into auth.identities (
-    id,
+    provider_id,
     user_id,
     identity_data,
     provider,
+    id,
     created_at,
     updated_at
   )
   values (
-    v_user_id,
+    v_user_id::text,
     v_user_id,
     jsonb_build_object(
       'sub', v_user_id::text,
-      'email', lower(v_email)
+      'email', lower(v_email),
+      'email_verified', true,
+      'phone_verified', false
     ),
     'email',
+    gen_random_uuid(),
     timezone('utc', now()),
     timezone('utc', now())
   )
