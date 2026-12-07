@@ -41,8 +41,10 @@ Depoda `.github/workflows/deploy-pages.yml` hazır: `main`'e her push'ta statik 
 
 1. **Settings → Pages → Build and deployment → Source: GitHub Actions**
 2. `main`'e push (veya Actions → *Deploy SrcShop to GitHub Pages* → **Run workflow**)
-3. Site: `https://srcshop1.github.io/TrapRoom/`
-4. Panel: `https://srcshop1.github.io/TrapRoom/admin/` → şifre **`Lolipop9901`**
+3. Site: `https://srcshop1.github.io/<repo-adı>/`
+4. Panel: `https://srcshop1.github.io/<repo-adı>/admin/` → şifre **`Lolipop9901`**
+
+> **Repo adını değiştirirsen site adresi de değişir.** Workflow alt dizini reponun adından otomatik alır (`/<repo>/`). Yeniden adlandırdıktan sonra Actions → *Deploy SrcShop to GitHub Pages* → **Run workflow** demen yeterli.')
 
 ## 3) Lokal geliştirme
 

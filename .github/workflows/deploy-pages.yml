@@ -32,9 +32,10 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Build (static export for /TrapRoom/)
+      - name: Build (static export)
         env:
-          NEXT_PUBLIC_BASE_PATH: /TrapRoom
+          # GitHub Pages proje adresi reponun adıdır: /<repo>/
+          NEXT_PUBLIC_BASE_PATH: /${{ github.event.repository.name }}
         run: npm run build
 
       - name: Configure Pages
