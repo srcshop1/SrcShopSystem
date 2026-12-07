@@ -119,7 +119,7 @@ export default function HomePage() {
                 <span className="mock-dot" />
                 <span className="mock-dot" />
                 <span className="tiny muted" style={{ marginLeft: 8 }}>
-                  traproom / mesaj
+                  srcshop / mesaj
                 </span>
               </div>
               <div className="mock-body">

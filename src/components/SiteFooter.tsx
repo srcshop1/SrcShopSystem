@@ -5,7 +5,7 @@ export function SiteFooter() {
     <footer className="site-footer">
       <div className="container footer-inner">
         <div>
-          <strong style={{ color: "var(--text)" }}>TrapRoom</strong>
+          <strong style={{ color: "var(--text)" }}>SrcShop</strong>
           <div className="tiny" style={{ marginTop: 4 }}>
             © {new Date().getFullYear()} · Hesap teslimleri için güvenli mesaj altyapısı
           </div>
