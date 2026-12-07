@@ -1,7 +1,6 @@
 export const SITE = {
   name: "SrcShop",
-  tagline: "Hesap teslimlerinde güvenli mesaj",
+  tagline: "Dijital hesap ve abonelik mağazası",
   contactEmail: "destek@srcshop.site",
-  responseTime: "Genellikle 24 saat içinde yanıt veriyoruz.",
-  slotCount: 50,
+  responseTime: "Genellikle dakikalar içinde yanıt veriyoruz.",
 };

@@ -3,24 +3,24 @@ import Link from "next/link";
 
 export const metadata: Metadata = {
   title: "Nasıl Çalışır",
-  description: "Slot doldur, link oluştur, teslim et. SrcShop akışının tamamı üç adımda.",
+  description: "SrcShop'ta sipariş nasıl verilir, ödeme ve teslimat nasıl işler?",
 };
 
 const STEPS = [
   {
-    title: "1 · Bilgi yükle",
-    body: "Panelde 50 slot listelenir. Her slot aşağı okuyla açılır, metni yazıp “Tamam”a bastığında bilgi anında kaydedilir. Slotu istediğin kadar düzenleyebilirsin.",
-    points: ["Her slot en fazla 8000 karakter", "Kayıt sonrası slotta özet görünür", "Yanlış yazdıysan tekrar düzenleyebilirsin"],
+    title: "1 · Ürünü seç",
+    body: "Kategoriler sayfasından ihtiyacın olan ürünü belirle. Stok ve güncel fiyat için bize yazman yeterli.",
+    points: ["Kategoriye göre seçim", "Stok bilgisi anında", "Süre ve paket seçenekleri"],
   },
   {
-    title: "2 · Link oluştur",
-    body: "Link oluştur ekranında sırası gelen slotları görürsün. Tek düğmeyle o slotun rastgele adresli bağlantısı oluşur ve slot listede üstü çizili olarak işaretlenir.",
-    points: ["32 karakterlik tahmin edilemez adres", "İstersen tek kullanımlık", "Linki tek tuşla kopyala"],
+    title: "2 · Siparişi ver",
+    body: "İletişim sayfasından yaz; ürün, süre ve fiyatı netleştiriyoruz. Ödeme yöntemini birlikte belirliyoruz.",
+    points: ["Havale/EFT ve dijital yöntemler", "Ödeme öncesi net fiyat", "Sipariş takibi"],
   },
   {
-    title: "3 · Teslim et",
-    body: "Linki alıcıya gönder. Sayfayı açtığında “Mesaj:” başlığı altında yalnızca o slotun içeriğini, altında da hesap değişikliği notunu görür.",
-    points: ["Başka slota erişim yok", "Arama motorlarına kapalı sayfa", "Mesajı kopyalama düğmesi"],
+    title: "3 · Teslimatı al",
+    body: "Ödeme onaylandıktan sonra hesap bilgileri sana özel bir bağlantıyla gelir. Bağlantıyı yalnızca sen açabilirsin.",
+    points: ["Dakikalar içinde teslim", "Sadece sana özel bağlantı", "Teslimat sonrası destek"],
   },
 ];
 
@@ -30,12 +30,12 @@ export default function HowItWorksPage() {
       <div className="container">
         <div className="section-head">
           <span className="badge">
-            <span className="badge-dot" /> Akış
+            <span className="badge-dot" /> Sipariş süreci
           </span>
           <h2 style={{ marginTop: 14 }}>Nasıl çalışır?</h2>
           <p>
-            SrcShop’un tek işi var: bir slotta yazan bilgiyi, sadece doğru kişinin açabileceği bir sayfaya
-            dönüştürmek.
+            SrcShop&apos;ta sepet, üyelik veya form doldurma yok. Tek yaptığın yazmak; gerisini birlikte
+            hallediyoruz.
           </p>
         </div>
 
@@ -59,34 +59,29 @@ export default function HowItWorksPage() {
         </div>
 
         <div className="card" style={{ marginTop: 26 }}>
-          <h3 style={{ fontSize: 17, marginBottom: 10 }}>Slot işaretleri ne anlama geliyor?</h3>
-          <div className="grid-2">
-            <div>
-              <p className="small muted">
-                <strong style={{ color: "var(--text)" }}>Boş</strong> — slotta henüz yazı yok, link oluşturulamaz.
-              </p>
-              <p className="small muted" style={{ marginTop: 8 }}>
-                <strong style={{ color: "var(--text)" }}>Dolu</strong> — metin kaydedildi, link oluşturmaya hazır.
-              </p>
+          <h3 style={{ fontSize: 17, marginBottom: 10 }}>Teslimat nasıl geliyor?</h3>
+          <p className="muted small">
+            Ödeme onaylandığında, sipariş ettiğin ürünün bilgileri yalnızca sana özel bir bağlantıya
+            yerleştirilir. Bağlantıyı açtığında hesap bilgilerini ve değiştirme notunu görürsün. Bu adres
+            arama motorlarına kapalıdır ve başka biriyle paylaşılmaz.
+          </p>
+          <div className="grid-2" style={{ marginTop: 16 }}>
+            <div className="stat">
+              <span>Ortalama teslimat</span>
+              <strong>5–15 dk</strong>
             </div>
-            <div>
-              <p className="small muted">
-                <strong className="struck">Üstü çizili</strong> — bu slot için link oluşturuldu. Linki silersen
-                işaret kalkar.
-              </p>
-              <p className="small muted" style={{ marginTop: 8 }}>
-                <strong style={{ color: "var(--text)" }}>Tek kullanımlık</strong> — link yalnızca bir kez açılır,
-                sonra kapanır.
-              </p>
+            <div className="stat">
+              <span>Destek</span>
+              <strong>7/24 yazışma</strong>
             </div>
           </div>
         </div>
 
         <div className="cta-band" style={{ marginTop: 26 }}>
-          <h2>Panelde hazır 50 slot bekliyor</h2>
-          <p>Şifrenle giriş yap, ilk slotu doldur ve linkini oluştur.</p>
-          <Link href="/admin" className="btn btn-primary btn-lg">
-            Yönetim paneline git
+          <h2>Hazırsan başlayalım</h2>
+          <p>Ne aradığını yaz, uygun ürünü ve fiyatı hemen söyleyelim.</p>
+          <Link href="/iletisim" className="btn btn-primary btn-lg">
+            İletişime geç
           </Link>
         </div>
       </div>

@@ -3,62 +3,62 @@ import Link from "next/link";
 
 export const metadata: Metadata = {
   title: "Sık Sorulan Sorular",
-  description: "Slotlar, linkler, tek kullanımlık teslim ve panel şifresi hakkında merak edilenler.",
+  description: "Sipariş, ödeme, teslimat ve garanti hakkında sık sorulan sorular.",
 };
 
 const GROUPS = [
   {
-    heading: "Slotlar",
+    heading: "Sipariş",
     items: [
       {
-        q: "Kaç slot var?",
-        a: "50 slot hazır gelir ve her biri numaralıdır. Slotlar aşağı okuyla açılır; metni yazıp “Tamam”a bastığında bilgi kaydedilir.",
+        q: "Sipariş nasıl veriyorum?",
+        a: "İletişim sayfasından bize yazman yeterli. Hangi ürünü, hangi süreyle istediğini söyle; stok ve fiyatı söyleyelim.",
       },
       {
-        q: "Tüm slotları tek seferde silebilir miyim?",
-        a: "Evet. Bilgi yükle sayfasının üstündeki “Tüm slotları sil” düğmesi her zaman görünür. Onayladığında 50 slotun içeriği birden temizlenir.",
+        q: "Üyelik açmam gerekiyor mu?",
+        a: "Hayır. Sipariş için üyelik, sepet veya form yok. Yazışarak ilerliyoruz.",
       },
       {
-        q: "Slotu düzenledikten sonra oluşturduğum link değişir mi?",
-        a: "Hayır. Link oluşturulduğu andaki içeriğin bir kopyasını taşır. Güncel içeriği paylaşmak için yeni bir link oluşturmalısın.",
+        q: "Stokta olmayan ürün gelir mi?",
+        a: "Aradığın ürün o an yoksa tahmini stok tarihini söylüyoruz. İstersen sıraya alıyoruz.",
       },
     ],
   },
   {
-    heading: "Linkler",
+    heading: "Ödeme ve teslimat",
     items: [
       {
-        q: "Linki açan ne görür?",
-        a: "Sadece “Mesaj:” başlığı altında o slottaki yazı ve altında hesap bilgilerini değiştirme notu. Panel, diğer slotlar veya başka bir bilgi görünmez.",
+        q: "Ödeme yöntemleri neler?",
+        a: "Havale/EFT ve popüler dijital ödeme yöntemleri. Sipariş sırasında güncel seçenekleri paylaşıyoruz.",
       },
       {
-        q: "Tek kullanımlık link ne işe yarar?",
-        a: "Link ilk açılışta sayacı doldurur, ikinci açılışta içerik gösterilmez. Özellikle hassas teslimlerde önerilir.",
+        q: "Teslimat ne kadar sürer?",
+        a: "Ödeme onayından sonra genellikle 5–15 dakika. Yoğun saatlerde süre uzayabilir; sipariş sırasında tahmini süreyi söylüyoruz.",
       },
       {
-        q: "Link kaç kişi tarafından açıldığını görebilir miyim?",
-        a: "Evet, Link oluştur sayfasında her linkin görüntülenme sayısı listelenir.",
-      },
-      {
-        q: "Linki silersem slotun üstündeki çizgi kalkar mı?",
-        a: "Kalkar. Slot yeniden düzenlenebilir ve yeni bir link oluşturulabilir hâle gelir.",
+        q: "Teslimat nasıl geliyor?",
+        a: "Hesap bilgileri sana özel bir bağlantıyla gelir. Bağlantıyı açtığında bilgileri ve hesabı nasıl kullanacağını görürsün.",
       },
     ],
   },
   {
-    heading: "Panel",
+    heading: "Garanti ve destek",
     items: [
       {
-        q: "Panel şifresi nerede tutuluyor?",
-        a: "Supabase Auth'ta şifrelenmiş olarak. Ayarlar sayfasından dilediğin zaman değiştirebilirsin; değişiklik anında geçerli olur.",
+        q: "Hesap çalışmazsa ne olur?",
+        a: "Teslimat anında çalışmayan hesap için ücretsiz değişim yapıyoruz. Teslimattan sonraki ilk saat içinde yazman yeterli.",
       },
       {
-        q: "Oturumum ne kadar açık kalır?",
-        a: "Tarayıcıda Supabase oturumu olarak tutulur; Çıkış yap dediğinde anında silinir. Ortak kullanılan bir cihazda işin bitince çıkış yap.",
+        q: "İade mümkün mü?",
+        a: "Teslim edilmiş dijital ürünlerde iade yerine değişim uyguluyoruz. Ürün hiç teslim edilmediyse ücretin tamamı iade edilir.",
       },
       {
-        q: "Supabase bağlantısı kurulmazsa ne olur?",
-        a: "Bağlantı bilgileri sitenin yapılandırma dosyasında tanımlıdır; Supabase projesi kapalıysa panel Veritabanı hatası gösterir. SQL şeması çalıştırılmamışsa aynı hata görünür.",
+        q: "Ne kadar sürede yanıt alıyorum?",
+        a: "Genellikle dakikalar içinde. Yoğun saatlerde birkaç saat gecikebilir; her mesaja sırayla dönüyoruz.",
+      },
+      {
+        q: "Bilgilerim güvende mi?",
+        a: "Teslimat bağlantın yalnızca senin açabileceğin şekilde oluşturulur, arama motorlarına kapalıdır ve başkasıyla paylaşılmaz.",
       },
     ],
   },
