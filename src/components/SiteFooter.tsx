@@ -7,15 +7,14 @@ export function SiteFooter() {
         <div>
           <strong style={{ color: "var(--text)" }}>SrcShop</strong>
           <div className="tiny" style={{ marginTop: 4 }}>
-            © {new Date().getFullYear()} · Hesap teslimleri için güvenli mesaj altyapısı
+            © {new Date().getFullYear()} · Dijital hesap ve abonelik mağazası
           </div>
         </div>
         <div className="footer-links">
           <Link href="/nasil-calisir">Nasıl Çalışır</Link>
-          <Link href="/guvenlik">Güvenlik</Link>
+          <Link href="/guvenlik">Güvenli Alışveriş</Link>
           <Link href="/sss">SSS</Link>
           <Link href="/iletisim">İletişim</Link>
-          <Link href="/admin">Yönetim</Link>
         </div>
       </div>
     </footer>

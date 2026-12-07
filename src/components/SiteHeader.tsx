@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 const NAV = [
   { href: "/", label: "Ana Sayfa" },
   { href: "/nasil-calisir", label: "Nasıl Çalışır" },
-  { href: "/guvenlik", label: "Güvenlik" },
+  { href: "/guvenlik", label: "Güvenli Alışveriş" },
   { href: "/sss", label: "SSS" },
   { href: "/iletisim", label: "İletişim" },
 ];
@@ -39,8 +39,8 @@ export function SiteHeader() {
         </nav>
 
         <div className="nav-actions">
-          <Link href="/admin" className="btn btn-primary btn-sm">
-            Yönetim Paneli
+          <Link href="/iletisim" className="btn btn-primary btn-sm">
+            Sipariş ver
           </Link>
         </div>
       </div>
