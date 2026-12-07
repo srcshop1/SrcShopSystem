@@ -7,7 +7,7 @@ export const metadata: Metadata = {
     template: "%s · SrcShop",
   },
   description:
-    "SrcShop · Dijital hesap ve abonelik mağazası. Siparişini ver, teslimatını dakikalar içinde özel bağlantınla al.",
+    "SrcShop · Dijital hesap ve abonelik mağazası. Bize yaz, ürünü seç; teslimatını dakikalar içinde özel bağlantınla al.",
   robots: { index: true, follow: true },
   applicationName: "SrcShop",
 };
