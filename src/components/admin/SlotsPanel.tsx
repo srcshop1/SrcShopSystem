@@ -1,34 +1,18 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
-import { clearAllSlotsAction, saveSlotAction } from "@/lib/actions";
-import { firstLine } from "@/lib/format";
-import type { LinkView, SlotView } from "@/lib/types";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { clearAllSlots, fetchLinks, fetchSlots, saveSlot } from "@/lib/api";
+import { firstLine, formatDateTime } from "@/lib/format";
+import type { SlotLink, SlotView } from "@/lib/types";
 import { ConfirmDialog } from "./ConfirmDialog";
 
-type Props = {
-  slots: SlotView[];
-  links: LinkView[];
-};
-
-function initialDrafts(slots: SlotView[]): Record<number, string> {
-  const drafts: Record<number, string> = {};
-  for (const slot of slots) drafts[slot.slot_no] = slot.content;
-  return drafts;
-}
-
-export function SlotsPanel({ slots, links }: Props) {
-  const router = useRouter();
-  const linkedSlots = useMemo(() => new Set(links.map((link) => link.slot_no)), [links]);
-  const linksBySlot = useMemo(() => {
-    const map = new Map<number, LinkView>();
-    for (const link of links) map.set(link.slot_no, link);
-    return map;
-  }, [links]);
-
-  const [drafts, setDrafts] = useState<Record<number, string>>(() => initialDrafts(slots));
+export function SlotsPanel() {
+  const [slots, setSlots] = useState<SlotView[]>([]);
+  const [links, setLinks] = useState<SlotLink[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [drafts, setDrafts] = useState<Record<number, string>>({});
   const [openSlot, setOpenSlot] = useState<number | null>(null);
   const [saving, setSaving] = useState<number | null>(null);
   const [justSaved, setJustSaved] = useState<number | null>(null);
@@ -51,14 +35,45 @@ export function SlotsPanel({ slots, links }: Props) {
     toastTimer.current = setTimeout(() => setToast(null), 2600);
   }
 
+  const load = useCallback(async () => {
+    setLoading(true);
+    setLoadError(null);
+    try {
+      const [slotRows, linkRows] = await Promise.all([fetchSlots(), fetchLinks()]);
+      const views: SlotView[] = slotRows.map((slot) => ({
+        ...slot,
+        updatedLabel: formatDateTime(slot.updated_at),
+      }));
+      setSlots(views);
+      setLinks(linkRows);
+
+      const nextDrafts: Record<number, string> = {};
+      for (const slot of views) nextDrafts[slot.slot_no] = slot.content;
+      setDrafts(nextDrafts);
+    } catch (err) {
+      setLoadError(err instanceof Error ? err.message : "Veriler yüklenemedi.");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const linkedSlots = useMemo(() => new Set(links.map((link) => link.slot_no)), [links]);
+  const linksBySlot = useMemo(() => {
+    const map = new Map<number, SlotLink>();
+    for (const link of links) map.set(link.slot_no, link);
+    return map;
+  }, [links]);
+
   const visibleSlots = useMemo(() => {
     const query = filter.trim().toLocaleLowerCase("tr");
     if (!query) return slots;
     return slots.filter((slot) => {
       const content = drafts[slot.slot_no] ?? slot.content;
-      return (
-        String(slot.slot_no).includes(query) || content.toLocaleLowerCase("tr").includes(query)
-      );
+      return String(slot.slot_no).includes(query) || content.toLocaleLowerCase("tr").includes(query);
     });
   }, [slots, drafts, filter]);
 
@@ -66,45 +81,67 @@ export function SlotsPanel({ slots, links }: Props) {
   const linkedCount = slots.filter((slot) => linkedSlots.has(slot.slot_no)).length;
 
   async function handleSave(slotNo: number) {
+    if (saving !== null) return;
     setSaving(slotNo);
     setError(null);
     const content = drafts[slotNo] ?? "";
-    const result = await saveSlotAction(slotNo, content);
-    setSaving(null);
 
-    if (!result.ok) {
-      setError(result.error);
-      notify(result.error, "error");
-      return;
+    try {
+      const saved = await saveSlot(slotNo, content);
+      setSlots((current) =>
+        current.map((slot) =>
+          slot.slot_no === slotNo
+            ? { ...slot, content: saved.content, updated_at: saved.updated_at, updatedLabel: formatDateTime(saved.updated_at) }
+            : slot,
+        ),
+      );
+      setDrafts((current) => ({ ...current, [slotNo]: saved.content }));
+      setJustSaved(slotNo);
+      notify(`${slotNo}. slot kaydedildi`);
+      window.setTimeout(() => setJustSaved((value) => (value === slotNo ? null : value)), 2000);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Slot kaydedilemedi.";
+      setError(message);
+      notify(message, "error");
+    } finally {
+      setSaving(null);
     }
-
-    setDrafts((current) => ({ ...current, [slotNo]: content }));
-    setJustSaved(slotNo);
-    notify(`${slotNo}. slot kaydedildi`);
-    router.refresh();
-    setTimeout(() => setJustSaved((value) => (value === slotNo ? null : value)), 2000);
   }
 
   async function handleClearAll() {
     setClearing(true);
     setError(null);
-    const result = await clearAllSlotsAction();
-    setClearing(false);
-
-    if (!result.ok) {
-      setError(result.error);
-      notify(result.error, "error");
+    try {
+      await clearAllSlots();
+      const empty: Record<number, string> = {};
+      setSlots((current) =>
+        current.map((slot) => {
+          empty[slot.slot_no] = "";
+          return { ...slot, content: "", updatedLabel: "—" };
+        }),
+      );
+      setDrafts(empty);
+      setOpenSlot(null);
       setConfirmOpen(false);
-      return;
+      notify("Tüm slotlar temizlendi");
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Slotlar temizlenemedi.";
+      setError(message);
+      notify(message, "error");
+    } finally {
+      setClearing(false);
     }
+  }
 
-    const empty: Record<number, string> = {};
-    for (const slot of slots) empty[slot.slot_no] = "";
-    setDrafts(empty);
-    setOpenSlot(null);
-    setConfirmOpen(false);
-    notify("Tüm slotlar temizlendi");
-    router.refresh();
+  if (loading) {
+    return (
+      <div className="panel" style={{ padding: 28 }}>
+        <div className="row" style={{ justifyContent: "center", gap: 10 }}>
+          <span className="spinner" />
+          <span className="muted small">Slotlar yükleniyor…</span>
+        </div>
+      </div>
+    );
   }
 
   return (
@@ -121,6 +158,19 @@ export function SlotsPanel({ slots, links }: Props) {
           🗑 Tüm slotları sil
         </button>
       </div>
+
+      {loadError ? (
+        <div className="alert alert-error">
+          <span aria-hidden="true">⚠️</span>
+          <span>
+            <strong>Veritabanı hatası:</strong> {loadError}
+            <br />
+            <button type="button" className="btn btn-sm btn-ghost" style={{ marginTop: 8 }} onClick={() => void load()}>
+              Tekrar dene
+            </button>
+          </span>
+        </div>
+      ) : null}
 
       <div className="stat-row">
         <div className="stat">
@@ -149,9 +199,7 @@ export function SlotsPanel({ slots, links }: Props) {
             onChange={(event) => setFilter(event.target.value)}
             aria-label="Slot ara"
           />
-          <span className="tiny muted">
-            {visibleSlots.length} slot gösteriliyor
-          </span>
+          <span className="tiny muted">{visibleSlots.length} slot gösteriliyor</span>
         </div>
 
         {error ? (
@@ -173,12 +221,7 @@ export function SlotsPanel({ slots, links }: Props) {
               const dirty = draft !== slot.content;
 
               return (
-                <div
-                  className="slot"
-                  key={slot.slot_no}
-                  data-open={isOpen}
-                  data-used={isLinked}
-                >
+                <div className="slot" key={slot.slot_no} data-open={isOpen} data-used={isLinked}>
                   <button
                     type="button"
                     className="slot-head"
@@ -193,9 +236,7 @@ export function SlotsPanel({ slots, links }: Props) {
                         {hasContent ? firstLine(draft) : `${slot.slot_no}. slot · boş`}
                       </span>
                       <span className="meta">
-                        {hasContent
-                          ? `${draft.length} karakter · ${slot.updatedLabel}`
-                          : "Henüz metin girilmedi"}
+                        {hasContent ? `${draft.length} karakter · ${slot.updatedLabel}` : "Henüz metin girilmedi"}
                       </span>
                     </span>
 
@@ -243,7 +284,7 @@ export function SlotsPanel({ slots, links }: Props) {
                           {isLinked ? " · bu slot için link oluşturuldu" : ""}
                         </span>
 
-                        <div className="row" style={{ gap: 8 }}>
+                        <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
                           {isLinked ? (
                             <Link href="/admin/linkler" className="btn btn-sm btn-ghost">
                               Linki gör
@@ -275,7 +316,7 @@ export function SlotsPanel({ slots, links }: Props) {
                             type="button"
                             className="btn btn-sm btn-primary"
                             disabled={saving === slot.slot_no || !dirty}
-                            onClick={() => handleSave(slot.slot_no)}
+                            onClick={() => void handleSave(slot.slot_no)}
                           >
                             {saving === slot.slot_no ? <span className="spinner" /> : null}
                             {saving === slot.slot_no
@@ -303,7 +344,7 @@ export function SlotsPanel({ slots, links }: Props) {
         description="50 slotun tamamındaki metinler kalıcı olarak silinir. Oluşturulmuş linkler ve içerikleri etkilenmez."
         confirmLabel={clearing ? "Siliniyor…" : "Evet, tümünü sil"}
         busy={clearing}
-        onConfirm={handleClearAll}
+        onConfirm={() => void handleClearAll()}
         onCancel={() => setConfirmOpen(false)}
       />
 

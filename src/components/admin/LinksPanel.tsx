@@ -1,37 +1,41 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  createAllLinksAction,
-  createLinkAction,
-  deleteAllLinksAction,
-  deleteLinkAction,
-} from "@/lib/actions";
-import { firstLine } from "@/lib/format";
-import type { CreatedLink, LinkView, SlotView } from "@/lib/types";
+  createLink,
+  deleteAllLinks,
+  deleteLink,
+  fetchLinks,
+  fetchSlots,
+  messageUrl,
+} from "@/lib/api";
+import { firstLine, formatDateTime } from "@/lib/format";
+import type { CreatedLink, SlotLink, SlotView } from "@/lib/types";
 import { CopyButton } from "@/components/CopyButton";
 import { ConfirmDialog } from "./ConfirmDialog";
 
-type Props = {
-  slots: SlotView[];
-  links: LinkView[];
-};
+type LinkItem = SlotLink & { createdLabel: string; url: string };
 
-export function LinksPanel({ slots, links }: Props) {
-  const router = useRouter();
-  const linkedSlots = useMemo(() => new Set(links.map((link) => link.slot_no)), [links]);
-  const pendingSlots = useMemo(
-    () => slots.filter((slot) => slot.content.trim().length > 0 && !linkedSlots.has(slot.slot_no)),
-    [slots, linkedSlots],
-  );
+function toItem(link: SlotLink): LinkItem {
+  return {
+    ...link,
+    createdLabel: formatDateTime(link.created_at),
+    url: messageUrl(link.token),
+  };
+}
+
+export function LinksPanel() {
+  const [slots, setSlots] = useState<SlotView[]>([]);
+  const [links, setLinks] = useState<LinkItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const [singleUse, setSingleUse] = useState(false);
   const [busySlot, setBusySlot] = useState<number | null>(null);
   const [busyAll, setBusyAll] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [created, setCreated] = useState<CreatedLink[] | null>(null);
-  const [deleteTarget, setDeleteTarget] = useState<LinkView | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<LinkItem | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [confirmAll, setConfirmAll] = useState(false);
   const [confirmDeleteAll, setConfirmDeleteAll] = useState(false);
@@ -51,70 +55,124 @@ export function LinksPanel({ slots, links }: Props) {
     toastTimer.current = setTimeout(() => setToast(null), 2600);
   }
 
-  async function handleCreate(slotNo: number) {
-    setBusySlot(slotNo);
-    setError(null);
-    const result = await createLinkAction(slotNo, singleUse);
-    setBusySlot(null);
-
-    if (!result.ok) {
-      setError(result.error);
-      notify(result.error, "error");
-      return;
+  const load = useCallback(async () => {
+    setLoading(true);
+    setLoadError(null);
+    try {
+      const [slotRows, linkRows] = await Promise.all([fetchSlots(), fetchLinks()]);
+      setSlots(
+        slotRows.map((slot) => ({ ...slot, updatedLabel: formatDateTime(slot.updated_at) })),
+      );
+      setLinks(linkRows.map(toItem));
+    } catch (err) {
+      setLoadError(err instanceof Error ? err.message : "Veriler yüklenemedi.");
+    } finally {
+      setLoading(false);
     }
+  }, []);
 
-    setCreated([result.data!]);
-    router.refresh();
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const linkedSlots = useMemo(() => new Set(links.map((link) => link.slot_no)), [links]);
+  const pendingSlots = useMemo(
+    () => slots.filter((slot) => slot.content.trim().length > 0 && !linkedSlots.has(slot.slot_no)),
+    [slots, linkedSlots],
+  );
+
+  async function handleCreate(slot: SlotView) {
+    if (busySlot !== null || busyAll) return;
+    setBusySlot(slot.slot_no);
+    setError(null);
+    try {
+      const record = await createLink(slot.slot_no, slot.content, singleUse);
+      setLinks((current) => [toItem(record), ...current]);
+      setCreated([{ id: record.id, url: messageUrl(record.token), token: record.token, slotNo: slot.slot_no }]);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Link oluşturulamadı.";
+      setError(message);
+      notify(message, "error");
+    } finally {
+      setBusySlot(null);
+    }
   }
 
   async function handleCreateAll() {
     setConfirmAll(false);
     setBusyAll(true);
     setError(null);
-    const result = await createAllLinksAction(singleUse);
-    setBusyAll(false);
+    const results: CreatedLink[] = [];
+    const newItems: LinkItem[] = [];
 
-    if (!result.ok) {
-      setError(result.error);
-      notify(result.error, "error");
-      return;
+    try {
+      for (const slot of pendingSlots) {
+        const record = await createLink(slot.slot_no, slot.content, singleUse);
+        newItems.push(toItem(record));
+        results.push({
+          id: record.id,
+          url: messageUrl(record.token),
+          token: record.token,
+          slotNo: slot.slot_no,
+        });
+      }
+
+      if (newItems.length > 0) {
+        setLinks((current) => [...newItems, ...current]);
+        setCreated(results);
+      }
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Linkler oluşturulamadı.";
+      setError(message);
+      notify(message, "error");
+      if (newItems.length > 0) setLinks((current) => [...newItems, ...current]);
+    } finally {
+      setBusyAll(false);
     }
-
-    setCreated(result.data ?? []);
-    router.refresh();
   }
 
   async function handleDelete() {
     if (!deleteTarget) return;
     setDeleting(true);
-    const result = await deleteLinkAction(deleteTarget.id);
-    setDeleting(false);
-
-    if (!result.ok) {
-      setError(result.error);
-      notify(result.error, "error");
-      return;
+    try {
+      await deleteLink(deleteTarget.id);
+      setLinks((current) => current.filter((link) => link.id !== deleteTarget.id));
+      setDeleteTarget(null);
+      notify("Link silindi, slot yeniden kullanılabilir");
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Link silinemedi.";
+      setError(message);
+      notify(message, "error");
+    } finally {
+      setDeleting(false);
     }
-
-    setDeleteTarget(null);
-    notify("Link silindi, slot yeniden kullanılabilir");
-    router.refresh();
   }
 
   async function handleDeleteAll() {
     setDeletingAll(true);
-    const result = await deleteAllLinksAction();
-    setDeletingAll(false);
-    setConfirmDeleteAll(false);
-
-    if (!result.ok) {
-      setError(result.error);
-      notify(result.error, "error");
-      return;
+    try {
+      await deleteAllLinks();
+      setLinks([]);
+      setConfirmDeleteAll(false);
+      notify("Tüm linkler silindi");
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Linkler silinemedi.";
+      setError(message);
+      notify(message, "error");
+    } finally {
+      setDeletingAll(false);
     }
+  }
 
-    notify("Tüm linkler silindi");
-    router.refresh();
+  if (loading) {
+    return (
+      <div className="panel" style={{ padding: 28 }}>
+        <div className="row" style={{ justifyContent: "center", gap: 10 }}>
+          <span className="spinner" />
+          <span className="muted small">Linkler yükleniyor…</span>
+        </div>
+      </div>
+    );
   }
 
   return (
@@ -127,14 +185,23 @@ export function LinksPanel({ slots, links }: Props) {
           </p>
         </div>
         <label className="checkbox">
-          <input
-            type="checkbox"
-            checked={singleUse}
-            onChange={(event) => setSingleUse(event.target.checked)}
-          />
+          <input type="checkbox" checked={singleUse} onChange={(event) => setSingleUse(event.target.checked)} />
           Yeni linkler tek kullanımlık olsun
         </label>
       </div>
+
+      {loadError ? (
+        <div className="alert alert-error">
+          <span aria-hidden="true">⚠️</span>
+          <span>
+            <strong>Veritabanı hatası:</strong> {loadError}
+            <br />
+            <button type="button" className="btn btn-sm btn-ghost" style={{ marginTop: 8 }} onClick={() => void load()}>
+              Tekrar dene
+            </button>
+          </span>
+        </div>
+      ) : null}
 
       {error ? (
         <div className="alert alert-error">
@@ -152,7 +219,7 @@ export function LinksPanel({ slots, links }: Props) {
           <button
             type="button"
             className="btn btn-sm"
-            disabled={pendingSlots.length < 2 || busyAll}
+            disabled={pendingSlots.length < 2 || busyAll || busySlot !== null}
             onClick={() => setConfirmAll(true)}
           >
             {busyAll ? <span className="spinner" /> : null}
@@ -163,8 +230,9 @@ export function LinksPanel({ slots, links }: Props) {
         {pendingSlots.length === 0 ? (
           <div className="empty">
             Link bekleyen slot yok. <br />
-            <span className="tiny">Önce “Bilgi Yükle” sayfasından slotları doldur, ya da oluşturduğun linklerden
-            birini sil.</span>
+            <span className="tiny">
+              Önce “Bilgi Yükle” sayfasından slotları doldur, ya da oluşturduğun linklerden birini sil.
+            </span>
           </div>
         ) : (
           <div className="slot-list">
@@ -182,7 +250,15 @@ export function LinksPanel({ slots, links }: Props) {
                 <div className="row" style={{ minWidth: 0 }}>
                   <span className="slot-no">{slot.slot_no}</span>
                   <div style={{ minWidth: 0 }}>
-                    <div className="small" style={{ fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                    <div
+                      className="small"
+                      style={{
+                        fontWeight: 600,
+                        overflow: "hidden",
+                        textOverflow: "ellipsis",
+                        whiteSpace: "nowrap",
+                      }}
+                    >
                       {firstLine(slot.content)}
                     </div>
                     <div className="tiny" style={{ color: "var(--muted-2)" }}>
@@ -194,7 +270,7 @@ export function LinksPanel({ slots, links }: Props) {
                   type="button"
                   className="btn btn-sm btn-primary"
                   disabled={busySlot === slot.slot_no || busyAll}
-                  onClick={() => handleCreate(slot.slot_no)}
+                  onClick={() => void handleCreate(slot)}
                 >
                   {busySlot === slot.slot_no ? <span className="spinner" /> : null}
                   {busySlot === slot.slot_no ? "Oluşturuluyor…" : "🔗 Link oluştur"}
@@ -258,19 +334,10 @@ export function LinksPanel({ slots, links }: Props) {
                   <div className="link-url">
                     <code title={link.url}>{link.url}</code>
                     <CopyButton value={link.url} />
-                    <a
-                      className="btn btn-sm btn-ghost"
-                      href={link.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
+                    <a className="btn btn-sm btn-ghost" href={link.url} target="_blank" rel="noopener noreferrer">
                       Aç ↗
                     </a>
-                    <button
-                      type="button"
-                      className="btn btn-sm btn-danger"
-                      onClick={() => setDeleteTarget(link)}
-                    >
+                    <button type="button" className="btn btn-sm btn-danger" onClick={() => setDeleteTarget(link)}>
                       Sil
                     </button>
                   </div>
@@ -344,7 +411,7 @@ export function LinksPanel({ slots, links }: Props) {
         confirmLabel={singleUse ? "Tek kullanımlık oluştur" : "Oluştur"}
         tone="primary"
         busy={busyAll}
-        onConfirm={handleCreateAll}
+        onConfirm={() => void handleCreateAll()}
         onCancel={() => setConfirmAll(false)}
       />
 
@@ -354,7 +421,7 @@ export function LinksPanel({ slots, links }: Props) {
         description="Bağlantı anında geçersiz olur. Slotun üstündeki çizgi kalkar ve yeniden link oluşturabilirsin."
         confirmLabel={deleting ? "Siliniyor…" : "Linki sil"}
         busy={deleting}
-        onConfirm={handleDelete}
+        onConfirm={() => void handleDelete()}
         onCancel={() => setDeleteTarget(null)}
       />
 
@@ -364,7 +431,7 @@ export function LinksPanel({ slots, links }: Props) {
         description="Oluşturulmuş tüm bağlantılar geçersiz hâle gelir ve 50 slotun tamamı yeniden kullanılabilir olur. Slotlardaki metinler silinmez."
         confirmLabel={deletingAll ? "Siliniyor…" : "Evet, tümünü sil"}
         busy={deletingAll}
-        onConfirm={handleDeleteAll}
+        onConfirm={() => void handleDeleteAll()}
         onCancel={() => setConfirmDeleteAll(false)}
       />
 

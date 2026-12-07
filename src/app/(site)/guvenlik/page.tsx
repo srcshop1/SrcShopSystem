@@ -9,15 +9,15 @@ export const metadata: Metadata = {
 const ITEMS = [
   {
     title: "Veritabanında düz metin şifre yok",
-    text: "Panel şifresi scrypt (N=16384) ile özetlenir ve yalnızca özeti saklanır. Karşılaştırma sabit zamanlı yapılır.",
+    text: "Panel girişi Supabase Auth üzerinden yapılır; şifre asla düz metin olarak saklanmaz.",
   },
   {
     title: "Satır düzeyinde güvenlik (RLS)",
     text: "Tablolarda RLS açıktır ve hiçbir anon politikası tanımlı değildir. Public anahtar ile tabloları okumak mümkün değildir.",
   },
   {
-    title: "Anahtar sadece sunucuda",
-    text: "Supabase service_role anahtarı yalnızca sunucu tarafında kullanılır; tarayıcı paketine hiçbir zaman girmez.",
+    title: "Tarayıcıdaki anahtar veriyi açmaz",
+    text: "Sitede yalnızca herkese açık publishable anahtar bulunur. Tablolarda RLS açıktır; bu anahtarla satır okumak mümkün değildir.",
   },
   {
     title: "Tahmin edilemez linkler",
@@ -28,8 +28,8 @@ const ITEMS = [
     text: "Mesaj sayfaları arama motorlarına kapalıdır ve dış bağlantılara referrer bilgisi gönderilmez.",
   },
   {
-    title: "İmzalı oturum çerezi",
-    text: "Oturum HMAC-SHA256 ile imzalanır, httpOnly ve sameSite=lax olarak saklanır, 8 saat sonra kendiliğinden dolar.",
+    title: "Tek yetkili hesap",
+    text: "Tablolara yalnızca tr_settings.admin_email ile eşleşen oturum erişebilir. Kayıt (sign-up) kapalıdır; başka hesap açılamaz.",
   },
   {
     title: "Deneme sınırı",
@@ -71,8 +71,8 @@ export default function SecurityPage() {
             <li>
               <code className="mono">ADMIN_SESSION_SECRET</code> değerini uzun ve rastgele tut, kimseyle paylaşma.
             </li>
-            <li>Siteyi HTTPS üzerinden yayınla; çerezler yayında yalnızca güvenli bağlantıda gönderilir.</li>
-            <li>Panel şifresini ilk girişten sonra Ayarlar sayfasından değiştir.</li>
+            <li>Supabase → Authentication → Providers → Email: "Allow new users to sign up" kapalı olsun.</li>
+            <li>Panel şifresini Ayarlar sayfasından güçlü bir şifreyle değiştir.</li>
             <li>Linkleri yalnızca teslim ettiğin kişiyle paylaş, toplu kanallarda paylaşma.</li>
           </ul>
         </div>

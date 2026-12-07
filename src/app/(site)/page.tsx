@@ -19,7 +19,7 @@ const FEATURES = [
   {
     icon: "🔒",
     title: "Veritabanı seviyesinde koruma",
-    text: "Bilgiler yalnızca sunucu tarafından, yetkili anahtarla okunur. Tarayıcıya hiçbir zaman sızmaz.",
+    text: "Tablolarda RLS açık: veriler yalnızca admin hesabıyla giriş yapmış oturuma görünür. Anahtar tarayıcıda olsa da veriyi okuyamaz.",
   },
   {
     icon: "🎯",
@@ -68,7 +68,7 @@ const FAQ = [
   },
   {
     q: "Şifrem nerede saklanıyor?",
-    a: "Panel şifresi veritabanında düz metin olarak değil, scrypt özetiyle saklanır. Oturumlar imzalı, httpOnly çerezlerle yönetilir.",
+    a: "Panel girişi Supabase Auth ile yapılır; şifre veritabanında şifrelenmiş olarak saklanır. Oturum yalnızca admin e-postasına bağlıdır ve tablo erişimi RLS ile bu oturumla sınırlıdır.",
   },
 ];
 

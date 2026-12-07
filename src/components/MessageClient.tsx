@@ -1,24 +1,12 @@
-import type { Metadata } from "next";
+"use client";
+
 import Link from "next/link";
+import { useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { fetchMessage, type MessageResult } from "@/lib/api";
 import { CopyButton } from "@/components/CopyButton";
-import { getLinkByToken, getLinkNote, incrementLinkViews } from "@/lib/store";
-import type { SlotLink } from "@/lib/types";
 
-export const dynamic = "force-dynamic";
-
-type PageProps = { params: Promise<{ token: string }> };
-
-export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
-  const { token } = await params;
-  void token;
-  return {
-    title: "Mesaj",
-    robots: { index: false, follow: false, nocache: true },
-    referrer: "no-referrer",
-  };
-}
-
-function MessageShell({ children }: { children: React.ReactNode }) {
+function Shell({ children }: { children: React.ReactNode }) {
   return (
     <main className="message-page">
       <div style={{ width: "100%", maxWidth: 640 }}>
@@ -46,7 +34,7 @@ function MessageShell({ children }: { children: React.ReactNode }) {
 
 function InvalidCard({ title, description }: { title: string; description: string }) {
   return (
-    <MessageShell>
+    <Shell>
       <div className="card message-card center">
         <div style={{ fontSize: 30, marginBottom: 8 }} aria-hidden="true">
           🔒
@@ -59,34 +47,65 @@ function InvalidCard({ title, description }: { title: string; description: strin
           Ana sayfaya dön
         </Link>
       </div>
-    </MessageShell>
+    </Shell>
   );
 }
 
-export default async function MessagePage({ params }: PageProps) {
-  const { token } = await params;
+export function MessageClient() {
+  const params = useSearchParams();
+  const token = params.get("t") ?? "";
+  const [loading, setLoading] = useState(true);
+  const [result, setResult] = useState<MessageResult | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
-  let link: SlotLink | null = null;
-  let note = "";
-  let failed = false;
+  useEffect(() => {
+    if (!token) {
+      setLoading(false);
+      setResult({ status: "not_found", content: null, note: null, views: 0, maxViews: null });
+      return;
+    }
 
-  try {
-    link = await getLinkByToken(token);
-    note = await getLinkNote();
-  } catch {
-    failed = true;
+    let active = true;
+    fetchMessage(token)
+      .then((response) => {
+        if (!active) return;
+        setResult(response);
+        setLoading(false);
+      })
+      .catch((err: unknown) => {
+        if (!active) return;
+        setError(err instanceof Error ? err.message : "Mesaja ulaşılamadı.");
+        setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [token]);
+
+  if (loading) {
+    return (
+      <Shell>
+        <div className="card message-card">
+          <div className="row" style={{ justifyContent: "center", gap: 10 }}>
+            <span className="spinner" />
+            <span className="muted small">Mesaj yükleniyor…</span>
+          </div>
+        </div>
+      </Shell>
+    );
   }
 
-  if (failed) {
+  if (error) {
     return (
       <InvalidCard
         title="Mesaja şu an ulaşılamıyor"
-        description="Sunucu tarafında bir sorun oluştu. Birkaç dakika sonra tekrar dene."
+        description={`Sunucu tarafında bir sorun oluştu. Birkaç dakika sonra tekrar dene. (${error})`}
       />
     );
   }
 
-  if (!link) {
+  if (!result || result.status === "not_found") {
     return (
       <InvalidCard
         title="Bağlantı geçersiz"
@@ -95,7 +114,7 @@ export default async function MessagePage({ params }: PageProps) {
     );
   }
 
-  if (link.max_views !== null && link.views >= link.max_views) {
+  if (result.status === "used") {
     return (
       <InvalidCard
         title="Bu bağlantı kullanıldı"
@@ -104,26 +123,30 @@ export default async function MessagePage({ params }: PageProps) {
     );
   }
 
-  try {
-    await incrementLinkViews(link.id, link.views);
-  } catch {
-    // sayaç güncellenemese bile mesajı göster
+  if (result.status === "revoked") {
+    return (
+      <InvalidCard
+        title="Bağlantı kaldırıldı"
+        description="Bu bağlantı teslimi yapan kişi tarafından iptal edilmiş. Yeni bir link isteyebilirsin."
+      />
+    );
   }
 
-  const blocks = note
+  const blocks = (result.note ?? "")
     .split(/\n{2,}/)
     .map((block) => block.trim())
     .filter((block) => block.length > 0);
   const [noteHeading, ...noteParagraphs] = blocks;
+  const content = result.content ?? "";
 
   return (
-    <MessageShell>
+    <Shell>
       <article className="card message-card">
         <span className="message-label">
           <span aria-hidden="true">✉️</span> Mesaj
         </span>
 
-        <div className="message-box">{link.content}</div>
+        <div className="message-box">{content}</div>
 
         {blocks.length > 0 ? (
           <section className="message-note">
@@ -136,18 +159,18 @@ export default async function MessagePage({ params }: PageProps) {
 
         <div className="message-foot">
           <CopyButton
-            value={link.content}
+            value={content}
             label="Mesajı kopyala"
             copiedLabel="Kopyalandı"
             className="btn btn-primary btn-sm"
           />
           <span className="tiny" style={{ color: "var(--muted-2)" }}>
-            {link.max_views !== null
-              ? `Tek kullanımlık · ${Math.max(link.max_views - link.views, 0)} açılış kaldı`
+            {result.maxViews !== null
+              ? `Tek kullanımlık · ${Math.max(result.maxViews - result.views, 0)} açılış kaldı`
               : "Bağlantı aktif"}
           </span>
         </div>
       </article>
-    </MessageShell>
+    </Shell>
   );
 }

@@ -1,21 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { LoginForm } from "@/components/admin/LoginForm";
-import { isAdmin } from "@/lib/auth";
-import { isDemoMode } from "@/lib/store";
 
 export const metadata: Metadata = {
   title: "Yönetim girişi",
   robots: { index: false, follow: false },
 };
 
-export const dynamic = "force-dynamic";
-
-export default async function AdminLoginPage() {
-  if (await isAdmin()) redirect("/admin");
-  const demo = isDemoMode();
-
+export default function AdminLoginPage() {
   return (
     <div className="auth-wrap">
       <div className="card auth-card">
@@ -29,19 +21,9 @@ export default async function AdminLoginPage() {
         </div>
 
         <h1>Yönetim girişi</h1>
-        <p className="sub">Devam etmek için panel şifresini gir. Oturum 8 saat açık kalır.</p>
+        <p className="sub">Devam etmek için panel şifresini gir.</p>
 
         <LoginForm />
-
-        {demo ? (
-          <div className="alert alert-warning" style={{ marginTop: 18 }}>
-            <span aria-hidden="true">🧪</span>
-            <span>
-              <strong>Demo modu:</strong> Supabase anahtarları tanımlı değil. Veriler yalnızca bu sunucunun
-              belleğinde tutulur; yeniden başlatınca silinir.
-            </span>
-          </div>
-        ) : null}
 
         <div className="center" style={{ marginTop: 20 }}>
           <Link href="/" className="tiny muted">

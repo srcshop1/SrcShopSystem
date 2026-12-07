@@ -6,7 +6,8 @@
     "dev": "next dev -H 0.0.0.0 -p 3000",
     "build": "next build",
     "start": "next start -H 0.0.0.0 -p 3000",
-    "lint": "next lint"
+    "lint": "next lint",
+    "build:pages": "NEXT_PUBLIC_BASE_PATH=/TrapRoom next build"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",

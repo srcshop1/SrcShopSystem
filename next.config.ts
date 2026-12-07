@@ -1,19 +1,19 @@
 import type { NextConfig } from "next";
 
+/**
+ * Site tamamen statik olarak dışa aktarılır (GitHub Pages).
+ * GitHub Pages proje adresi /TrapRoom/ altında olduğu için build sırasında
+ * NEXT_PUBLIC_BASE_PATH=/TrapRoom verilir. Lokal geliştirmede boş kalır.
+ */
+const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "";
+
 const nextConfig: NextConfig = {
+  output: "export",
+  trailingSlash: true,
+  basePath: basePath || undefined,
+  assetPrefix: basePath || undefined,
+  images: { unoptimized: true },
   poweredByHeader: false,
-  async headers() {
-    return [
-      {
-        source: "/:path*",
-        headers: [
-          { key: "X-Content-Type-Options", value: "nosniff" },
-          { key: "Referrer-Policy", value: "no-referrer" },
-          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
-        ],
-      },
-    ];
-  },
 };
 
 export default nextConfig;

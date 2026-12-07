@@ -1,18 +1,18 @@
 #!/usr/bin/env bash
 # ============================================================
-#  TrapRoom · tek dosyalık kurulum + çalıştırma betiği
+#  TrapRoom · tek dosyalık yardımcı betik
 #
-#  Kullanım:
-#    bash kur.sh                    # interaktif kurulum, sonunda dev sunucusu
-#    bash kur.sh --print-sql        # Supabase SQL Editor'e yapıştırılacak SQL'i yazdırır
-#    bash kur.sh --url ... --key ... [--secret ...] [--db ...] [--no-start] [--no-install]
+#    bash kur.sh              → bağımlılıkları kur + lokal sunucuyu başlat
+#    bash kur.sh --print-sql  → Supabase SQL Editor'e yapıştırılacak SQL
+#    bash kur.sh --build      → GitHub Pages için statik build (./out)
+#    bash kur.sh --no-start   → sadece npm install yapar
 #
-#  Not: Supabase bilgileri verilmezse site "demo modu"nda açılır.
+#  Supabase URL + publishable anahtar src/lib/config.ts içinde tanımlı,
+#  bu yüzden ayrıca .env dosyası gerekmez.
 # ============================================================
 set -euo pipefail
 cd "$(dirname "$0")"
 
-# ---------- biçimlendirme ----------
 if [ -t 1 ]; then
   C1=$'\033[1;35m'; C2=$'\033[32m'; C3=$'\033[33m'; C4=$'\033[31m'; C0=$'\033[0m'
 else
@@ -23,45 +23,63 @@ ok()   { printf '  %s✓%s %s\n' "$C2" "$C0" "$*"; }
 note() { printf '  %s·%s %s\n' "$C3" "$C0" "$*"; }
 die()  { printf '  %s✗%s %s\n' "$C4" "$C0" "$*" >&2; exit 1; }
 
-# ---------- Supabase şeması (supabase/schema.sql ile aynı) ----------
 SCHEMA_SQL=$(cat <<'TRAPROOM_SQL'
 -- ============================================================
---  TrapRoom · Supabase şeması
---  Supabase Dashboard > SQL Editor > New query > bu dosyayı yapıştır > Run
---  Tekrar çalıştırılabilir (idempotent).
+--  TrapRoom · Supabase şeması (GitHub Pages / statik site sürümü)
+--
+--  Supabase Dashboard > SQL Editor > New query >
+--  bu dosyanın TAMAMINI yapıştır > Run
+--
+--  Not: Sayfa çevirisi açıkken kopyalamayın; SQL bozulur.
+--       Kopyalamadan önce çeviri simgesinden "Orijinali göster" seçin.
+--
+--  Bu şema tekrar çalıştırılabilir (idempotent).
 -- ============================================================
 
-create extension if not exists "pgcrypto";
+create extension if not exists pgcrypto;
 
 -- ------------------------------------------------------------
--- 1) AYARLAR  (admin şifresi + link notu)
+-- 1) AYARLAR
+--    admin_email : panele erişebilecek tek hesap
+--    link_note   : her mesajın altında görünen not
 -- ------------------------------------------------------------
-create table if not exists public.app_settings (
+create table if not exists public.tr_settings (
   key        text primary key,
   value      text not null,
   updated_at timestamptz not null default now()
 );
 
+insert into public.tr_settings (key, value)
+values ('admin_email', 'admin@traproom.app')
+on conflict (key) do nothing;
+
+insert into public.tr_settings (key, value)
+values (
+  'link_note',
+  E'Hesap Bilgilerini Değiştirmek İçin;\n\nSize verilen mail hesabı aslında yok, onu siz gmail uygulaması üzerinden oluşturup, CPM bilgilerini kendi üzerinize alabilirsiniz\n\nProfilimize Olumlu Değerlendirme Yaparsanız Çok Sevinirim ☺️'
+)
+on conflict (key) do nothing;
+
 -- ------------------------------------------------------------
--- 2) SLOTLAR  (1..50)  — hesap bilgileri burada tutulur
+-- 2) SLOTLAR (1..50)
 -- ------------------------------------------------------------
-create table if not exists public.slots (
+create table if not exists public.tr_slots (
   slot_no    integer primary key check (slot_no between 1 and 50),
   content    text not null default '',
   updated_at timestamptz not null default now()
 );
 
-insert into public.slots (slot_no)
+insert into public.tr_slots (slot_no)
 select generate_series(1, 50)
 on conflict (slot_no) do nothing;
 
 -- ------------------------------------------------------------
--- 3) LİNKLER  (her link bir slotun anlık kopyasını taşır)
+-- 3) LİNKLER (her link oluşturulduğu andaki metnin kopyasını taşır)
 -- ------------------------------------------------------------
-create table if not exists public.slot_links (
+create table if not exists public.tr_links (
   id         uuid primary key default gen_random_uuid(),
   token      text not null unique,
-  slot_no    integer not null references public.slots(slot_no) on delete cascade,
+  slot_no    integer not null references public.tr_slots(slot_no) on delete cascade,
   content    text not null,
   views      integer not null default 0,
   max_views  integer,                 -- null = sınırsız, 1 = tek kullanımlık
@@ -69,76 +87,144 @@ create table if not exists public.slot_links (
   created_at timestamptz not null default now()
 );
 
-create index if not exists slot_links_created_at_idx on public.slot_links (created_at desc);
-create index if not exists slot_links_slot_no_idx on public.slot_links (slot_no);
+create index if not exists tr_links_created_at_idx on public.tr_links (created_at desc);
+create index if not exists tr_links_slot_no_idx on public.tr_links (slot_no);
 
 -- ------------------------------------------------------------
--- 4) RLS  — tablolara SADECE service_role erişebilir.
---    (Politika tanımlamıyoruz: anon/authenticated anahtarıyla kimse okuyamaz.)
+-- 4) RLS
 -- ------------------------------------------------------------
-alter table public.app_settings enable row level security;
-alter table public.slots        enable row level security;
-alter table public.slot_links   enable row level security;
+alter table public.tr_settings enable row level security;
+alter table public.tr_slots    enable row level security;
+alter table public.tr_links    enable row level security;
 
-revoke all on public.app_settings from anon, authenticated;
-revoke all on public.slots        from anon, authenticated;
-revoke all on public.slot_links   from anon, authenticated;
+drop policy if exists tr_admin_settings on public.tr_settings;
+drop policy if exists tr_admin_slots    on public.tr_slots;
+drop policy if exists tr_admin_links    on public.tr_links;
+
+-- Tablolara anon erişimi kapalı; sadece "authenticated" rolü deneyebilir.
+revoke all on public.tr_settings from anon;
+revoke all on public.tr_slots    from anon;
+revoke all on public.tr_links    from anon;
+
+grant select, insert, update, delete on public.tr_settings to authenticated;
+grant select, insert, update, delete on public.tr_slots    to authenticated;
+grant select, insert, update, delete on public.tr_links    to authenticated;
 
 -- ------------------------------------------------------------
--- 5) BAŞLANGIÇ ŞİFRESİ
---    Şifre: Lolipop9901  (scrypt ile hash'lenmiş hâli)
---    Panelden (/admin/ayarlar) istediğin zaman değiştirebilirsin.
+-- 5) ADMIN KONTROLÜ
+--    Yalnızca tr_settings.admin_email ile eşleşen oturum admin sayılır.
 -- ------------------------------------------------------------
-insert into public.app_settings (key, value)
-values (
-  'password_hash',
-  'scrypt$16384$8$1$d5ed47eed049fb19616ea14a211b50fb$be43335f98be407eeb90a0cb683bc8de61a069c52672b3862ad4d4c136f8c8c07c044f991aa88549ea4831cfc7338213301c0544aa9e85b10c629efecd2982c7'
+create or replace function public.tr_is_admin()
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select exists (
+    select 1
+    from public.tr_settings s
+    where s.key = 'admin_email'
+      and lower(s.value) = lower(coalesce(auth.jwt() ->> 'email', ''))
+  );
+$$;
+
+revoke all on function public.tr_is_admin() from public;
+grant execute on function public.tr_is_admin() to authenticated;
+
+create policy tr_admin_settings on public.tr_settings
+  for all to authenticated
+  using (public.tr_is_admin())
+  with check (public.tr_is_admin());
+
+create policy tr_admin_slots on public.tr_slots
+  for all to authenticated
+  using (public.tr_is_admin())
+  with check (public.tr_is_admin());
+
+create policy tr_admin_links on public.tr_links
+  for all to authenticated
+  using (public.tr_is_admin())
+  with check (public.tr_is_admin());
+
+-- ------------------------------------------------------------
+-- 6) HERKESE AÇIK MESAJ FONKSİYONU
+--    Link sayfası bu fonksiyonu çağırır: token doğruysa içeriği döner,
+--    görüntüleme sayacını artırır. Token bilinmeden veri alınamaz.
+-- ------------------------------------------------------------
+create or replace function public.tr_get_message(p_token text)
+returns table (
+  status    text,
+  content   text,
+  note      text,
+  views     integer,
+  max_views integer
 )
-on conflict (key) do nothing;
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  rec       public.tr_links;
+  note_text text;
+begin
+  if p_token is null or length(p_token) < 10 then
+    return query select 'not_found'::text, null::text, null::text, 0, null::integer;
+    return;
+  end if;
 
--- Link sayfasının altında görünen not (panelden düzenlenebilir)
-insert into public.app_settings (key, value)
-values (
-  'link_note',
-  E'Hesap Bilgilerini Değiştirmek İçin;\n\nSize verilen mail hesabı aslında yok, onu siz gmail uygulaması üzerinden oluşturup, CPM bilgilerini kendi üzerinize alabilirsiniz\n\nProfilimize Olumlu Değerlendirme Yaparsanız Çok Sevinirim ☺️'
-)
-on conflict (key) do nothing;
+  select * into rec from public.tr_links where token = p_token;
+
+  if not found then
+    return query select 'not_found'::text, null::text, null::text, 0, null::integer;
+    return;
+  end if;
+
+  if rec.revoked then
+    return query select 'revoked'::text, null::text, null::text, rec.views, rec.max_views;
+    return;
+  end if;
+
+  if rec.max_views is not null and rec.views >= rec.max_views then
+    return query select 'used'::text, null::text, null::text, rec.views, rec.max_views;
+    return;
+  end if;
+
+  update public.tr_links set views = views + 1 where id = rec.id;
+
+  select value into note_text from public.tr_settings where key = 'link_note';
+
+  return query
+    select 'ok'::text, rec.content, coalesce(note_text, ''), rec.views + 1, rec.max_views;
+end;
+$$;
+
+revoke all on function public.tr_get_message(text) from public;
+grant execute on function public.tr_get_message(text) to anon, authenticated;
 
 TRAPROOM_SQL
 )
 
-# ---------- argümanlar ----------
-URL=""; KEY=""; SECRET=""; DB=""; SITE_URL_IN=""
-NO_START=0; NO_INSTALL=0; PRINT_SQL=0
+PRINT_SQL=0
+BUILD=0
+NO_START=0
 
-while [ $# -gt 0 ]; do
-  case "$1" in
-    --url)        URL="${2:-}"; shift 2 ;;
-    --key)        KEY="${2:-}"; shift 2 ;;
-    --secret)     SECRET="${2:-}"; shift 2 ;;
-    --db)         DB="${2:-}"; shift 2 ;;
-    --site-url)   SITE_URL_IN="${2:-}"; shift 2 ;;
-    --no-start)   NO_START=1; shift ;;
-    --no-install) NO_INSTALL=1; shift ;;
-    --print-sql)  PRINT_SQL=1; shift ;;
+for arg in "$@"; do
+  case "$arg" in
+    --print-sql) PRINT_SQL=1 ;;
+    --build)     BUILD=1; NO_START=1 ;;
+    --no-start)  NO_START=1 ;;
     -h|--help)
       cat <<'HELP'
-TrapRoom kurulum betiği
+TrapRoom yardımcı betiği
 
-  bash kur.sh                          interaktif kurulum + dev sunucusu
-  bash kur.sh --print-sql              Supabase SQL Editor için SQL'i yazdırır
-  bash kur.sh --no-start               kurar, sunucuyu başlatmaz
-  bash kur.sh --no-install             npm install'ı atlar
-
-Parametreler:
-  --url <project-url>     Supabase Project URL
-  --key <service-role>    Supabase service_role anahtarı
-  --secret <metin>        Oturum çerezi imzası (boşsa üretilir)
-  --db <connection-url>   Postgres bağlantı adresi (psql varsa SQL'i uygular)
-  --site-url <adres>      Linklerde görünecek site adresi
+  bash kur.sh              bağımlılıkları kur, lokal sunucuyu başlat
+  bash kur.sh --print-sql  Supabase için SQL'i yazdır
+  bash kur.sh --build      GitHub Pages build (out/)
+  bash kur.sh --no-start   sadece npm install
 HELP
       exit 0 ;;
-    *) die "Bilinmeyen parametre: $1 (--help yazdır)" ;;
+    *) die "Bilinmeyen parametre: $arg" ;;
   esac
 done
 
@@ -147,122 +233,35 @@ if [ "$PRINT_SQL" -eq 1 ]; then
   exit 0
 fi
 
-# ---------- .env.local'daki mevcut değerler ----------
-env_get() {
-  [ -f .env.local ] || return 0
-  sed -n "s/^$1=//p" .env.local | head -1
-}
+[ -f package.json ] || die "package.json bulunamadı. Betiği proje kökünde çalıştır."
+command -v node >/dev/null 2>&1 || die "Node.js bulunamadı (18+)."
+command -v npm  >/dev/null 2>&1 || die "npm bulunamadı."
 
-[ -n "$URL" ]      || URL="${NEXT_PUBLIC_SUPABASE_URL:-$(env_get NEXT_PUBLIC_SUPABASE_URL)}"
-[ -n "$KEY" ]      || KEY="${SUPABASE_SERVICE_ROLE_KEY:-$(env_get SUPABASE_SERVICE_ROLE_KEY)}"
-[ -n "$SECRET" ]   || SECRET="${ADMIN_SESSION_SECRET:-$(env_get ADMIN_SESSION_SECRET)}"
-[ -n "$SITE_URL_IN" ] || SITE_URL_IN="${NEXT_PUBLIC_SITE_URL:-$(env_get NEXT_PUBLIC_SITE_URL)}"
+step "Bağımlılıklar"
+npm install --no-audit --no-fund
+ok "Hazır."
 
-# ---------- 1) ortam kontrolü ----------
-step "1/5 · Ortam kontrolü"
-[ -f package.json ] || die "package.json bulunamadı. Bu betiği proje kök klasöründe çalıştır."
-command -v node >/dev/null 2>&1 || die "Node.js bulunamadı. https://nodejs.org (18+) kurup tekrar dene."
-command -v npm  >/dev/null 2>&1 || die "npm bulunamadı. Node.js kurulumuna dahildir."
-NODE_MAJOR="$(node -p 'process.versions.node.split(".")[0]')"
-[ "$NODE_MAJOR" -ge 18 ] || die "Node.js sürümü çok eski ($(node -v)). 18 veya üzeri gerekiyor."
-ok "Node $(node -v) · npm $(npm -v)"
-
-# ---------- 2) Supabase bilgileri ----------
-step "2/5 · Supabase bağlantısı"
-if [ -t 0 ] && { [ -z "$URL" ] || [ -z "$KEY" ]; }; then
-  note "Supabase → Project Settings → API ekranındaki iki değeri gir."
-  note "Boş bırakırsan site demo modunda açılır (veriler kalıcı olmaz)."
-  if [ -z "$URL" ]; then printf '  Project URL: '; read -r URL || true; fi
-  if [ -z "$KEY" ]; then printf '  service_role anahtarı: '; read -r KEY || true; fi
+if [ "$BUILD" -eq 1 ]; then
+  step "GitHub Pages build"
+  NEXT_PUBLIC_BASE_PATH=/TrapRoom npm run build
+  ok "Çıktı: ./out  (GitHub Pages /TrapRoom/ altında yayınlanır)"
+  exit 0
 fi
 
-if [ -n "$URL" ] && [ -n "$KEY" ]; then
-  ok "Supabase: $(printf '%s' "$URL" | sed 's#^https\?://##')"
-  note "service_role anahtarı: $(printf '%s' "$KEY" | cut -c1-6)…$(printf '%s' "$KEY" | rev | cut -c1-4 | rev) (gizli)"
+step "Supabase"
+if [ ! -f supabase/schema.sql ]; then
+  note "SQL dosyası yok."
 else
-  note "Supabase bilgisi yok → demo modu. Sonradan .env.local dosyasına ekleyebilirsin."
+  note "Şema bir kez çalıştırılmalı: bash kur.sh --print-sql"
+  note "Supabase → SQL Editor → New query → yapıştır → Run"
+  note "Panel kullanıcısı: Authentication → Users → admin@traproom.app (şifre: Lolipop9901)"
 fi
-
-if [ -z "$SECRET" ]; then
-  if command -v openssl >/dev/null 2>&1; then
-    SECRET="$(openssl rand -base64 48 | tr -d '\n')"
-  else
-    SECRET="$(node -e 'console.log(require("crypto").randomBytes(48).toString("base64"))')"
-  fi
-  note "Oturum imzası için ADMIN_SESSION_SECRET üretildi."
-fi
-
-# ---------- 3) .env.local ----------
-step "3/5 · .env.local dosyası"
-if [ -f .env.local ]; then
-  cp .env.local ".env.local.bak-$(date +%Y%m%d%H%M%S)"
-  note "Eski .env.local yedeklendi."
-fi
-{
-  printf 'NEXT_PUBLIC_SUPABASE_URL=%s\n' "$URL"
-  printf 'SUPABASE_SERVICE_ROLE_KEY=%s\n' "$KEY"
-  printf 'ADMIN_SESSION_SECRET=%s\n' "$SECRET"
-  printf 'ADMIN_INITIAL_PASSWORD=%s\n' "${ADMIN_INITIAL_PASSWORD:-Lolipop9901}"
-  printf 'NEXT_PUBLIC_SITE_URL=%s\n' "$SITE_URL_IN"
-} > .env.local
-chmod 600 .env.local
-ok "Yazıldı: .env.local"
-
-# ---------- 4) bağımlılıklar ----------
-step "4/5 · Bağımlılıklar"
-if [ "$NO_INSTALL" -eq 1 ]; then
-  note "npm install atlandı (--no-install)."
-else
-  npm install --no-audit --no-fund
-  ok "Paketler kuruldu."
-fi
-
-# ---------- 5) veritabanı şeması ----------
-step "5/5 · Supabase şeması"
-SCHEMA_DONE=0
-if [ -n "$DB" ]; then
-  if command -v psql >/dev/null 2>&1; then
-    note "Şema DATABASE_URL üzerinden uygulanıyor…"
-    if printf '%s\n' "$SCHEMA_SQL" | psql "$DB" -v ON_ERROR_STOP=1 -q -f - >/dev/null; then
-      ok "Tablolar, RLS ve başlangıç şifresi hazır."
-      SCHEMA_DONE=1
-    else
-      note "psql ile uygulanamadı, manuel adıma geçiliyor."
-    fi
-  else
-    note "psql bulunamadı, manuel adıma geçiliyor."
-  fi
-fi
-
-if [ "$SCHEMA_DONE" -eq 0 ]; then
-  if [ -n "$URL" ]; then
-    printf '\n  %sSQL%s  Supabase → SQL Editor → New query → aşağıdaki komutun çıktısını yapıştır → Run:\n' "$C1" "$C0"
-    printf '        %sbash kur.sh --print-sql%s\n' "$C2" "$C0"
-    printf '        %s(aynı SQL dosyası: supabase/schema.sql)%s\n' "$C3" "$C0"
-    note "SQL bir kez çalıştırılacak; 50 slotu, tabloları ve Lolipop9901 şifresini kurar."
-  else
-    note "Demo modunda şema gerekmez."
-  fi
-fi
-
-# ---------- bitti ----------
-printf '\n%s━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━%s\n' "$C2" "$C0"
-printf '  Hazır. Panel: http://localhost:3000/admin\n'
-printf '  Şifre: %s (Ayarlar sayfasından değiştirilebilir)\n' "${ADMIN_INITIAL_PASSWORD:-Lolipop9901}"
-printf '%s━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━%s\n' "$C2" "$C0"
 
 if [ "$NO_START" -eq 1 ]; then
   printf '\n  Başlatmak için: %snpm run dev%s\n' "$C2" "$C0"
   exit 0
 fi
 
-if [ -t 0 ]; then
-  printf '\n  Geliştirme sunucusu başlatılsın mı? [E/h]: '
-  read -r START_ANSWER || true
-  case "${START_ANSWER:-e}" in
-    [eEyY]*) exec npm run dev ;;
-    *) printf '  Atlandı. Başlatmak için: npm run dev\n' ;;
-  esac
-else
-  printf '\n  Başlatmak için: %snpm run dev%s\n' "$C2" "$C0"
-fi
+step "Lokal sunucu"
+printf '  Adres: %shttp://localhost:3000%s\n' "$C2" "$C0"
+exec npm run dev

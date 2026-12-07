@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useFormStatus } from "react-dom";
-import { logoutAction } from "@/lib/actions";
+import { usePathname, useRouter } from "next/navigation";
+import { useState } from "react";
+import { signOut } from "@/lib/api";
 
 const ITEMS = [
   { href: "/admin", label: "Bilgi Yükle", icon: "📝" },
@@ -11,17 +11,19 @@ const ITEMS = [
   { href: "/admin/ayarlar", label: "Ayarlar", icon: "⚙️" },
 ];
 
-function LogoutButton() {
-  const { pending } = useFormStatus();
-  return (
-    <button type="submit" className="btn btn-sm btn-ghost btn-block" disabled={pending}>
-      {pending ? "Çıkılıyor…" : "Çıkış yap"}
-    </button>
-  );
-}
-
-export function AdminSidebar({ demo }: { demo: boolean }) {
+export function AdminSidebar() {
   const pathname = usePathname();
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+
+  async function handleLogout() {
+    setBusy(true);
+    try {
+      await signOut();
+    } finally {
+      router.replace("/admin/login");
+    }
+  }
 
   return (
     <aside className="admin-side">
@@ -39,15 +41,9 @@ export function AdminSidebar({ demo }: { demo: boolean }) {
         </div>
       </div>
 
-      {demo ? (
-        <div className="badge badge-warning" style={{ justifyContent: "center" }}>
-          Demo modu
-        </div>
-      ) : (
-        <div className="badge badge-success" style={{ justifyContent: "center" }}>
-          <span className="badge-dot" style={{ background: "var(--success)", boxShadow: "none" }} /> Supabase bağlı
-        </div>
-      )}
+      <div className="badge badge-success" style={{ justifyContent: "center" }}>
+        <span className="badge-dot" style={{ background: "var(--success)", boxShadow: "none" }} /> Supabase bağlı
+      </div>
 
       <nav className="admin-nav" aria-label="Panel menüsü">
         {ITEMS.map((item) => (
@@ -70,9 +66,9 @@ export function AdminSidebar({ demo }: { demo: boolean }) {
         <Link href="/" className="btn btn-sm btn-ghost btn-block">
           ← Siteye dön
         </Link>
-        <form action={logoutAction}>
-          <LogoutButton />
-        </form>
+        <button type="button" className="btn btn-sm btn-ghost btn-block" onClick={handleLogout} disabled={busy}>
+          {busy ? "Çıkılıyor…" : "Çıkış yap"}
+        </button>
       </div>
     </aside>
   );
