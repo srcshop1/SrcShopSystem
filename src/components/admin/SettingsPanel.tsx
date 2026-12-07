@@ -1,57 +1,99 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
-import { changePasswordAction, saveLinkNoteAction } from "@/lib/actions";
+import { useCallback, useEffect, useState } from "react";
+import { changePassword, fetchNote, saveNote } from "@/lib/api";
 
-type Props = {
-  initialNote: string;
-};
+type Message = { tone: "ok" | "error"; text: string } | null;
 
-export function SettingsPanel({ initialNote }: Props) {
-  const router = useRouter();
+export function SettingsPanel() {
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
-  const [note, setNote] = useState(initialNote);
+  const [note, setNote] = useState("");
+  const [savedNote, setSavedNote] = useState("");
   const [noteBusy, setNoteBusy] = useState(false);
-  const [noteMessage, setNoteMessage] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
+  const [noteMessage, setNoteMessage] = useState<Message>(null);
 
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [passwordBusy, setPasswordBusy] = useState(false);
-  const [passwordMessage, setPasswordMessage] = useState<{ tone: "ok" | "error"; text: string } | null>(
-    null,
-  );
+  const [passwordMessage, setPasswordMessage] = useState<Message>(null);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setLoadError(null);
+    try {
+      const value = await fetchNote();
+      setNote(value);
+      setSavedNote(value);
+    } catch (err) {
+      setLoadError(err instanceof Error ? err.message : "Ayarlar yüklenemedi.");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
 
   async function handleSaveNote() {
     setNoteBusy(true);
     setNoteMessage(null);
-    const result = await saveLinkNoteAction(note);
-    setNoteBusy(false);
-
-    if (!result.ok) {
-      setNoteMessage({ tone: "error", text: result.error });
-      return;
+    try {
+      await saveNote(note);
+      setSavedNote(note);
+      setNoteMessage({ tone: "ok", text: "Not kaydedildi. Tüm link sayfalarında güncellenir." });
+    } catch (err) {
+      setNoteMessage({ tone: "error", text: err instanceof Error ? err.message : "Not kaydedilemedi." });
+    } finally {
+      setNoteBusy(false);
     }
-    setNoteMessage({ tone: "ok", text: "Not kaydedildi. Tüm link sayfalarında güncellenir." });
-    router.refresh();
   }
 
   async function handleChangePassword() {
     setPasswordBusy(true);
     setPasswordMessage(null);
-    const result = await changePasswordAction(currentPassword, newPassword, confirmPassword);
-    setPasswordBusy(false);
 
-    if (!result.ok) {
-      setPasswordMessage({ tone: "error", text: result.error });
+    if (newPassword.length < 6) {
+      setPasswordMessage({ tone: "error", text: "Yeni şifre en az 6 karakter olmalı." });
+      setPasswordBusy(false);
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setPasswordMessage({ tone: "error", text: "Yeni şifreler birbiriyle uyuşmuyor." });
+      setPasswordBusy(false);
+      return;
+    }
+    if (newPassword === currentPassword) {
+      setPasswordMessage({ tone: "error", text: "Yeni şifre mevcut şifreyle aynı olamaz." });
+      setPasswordBusy(false);
       return;
     }
 
-    setCurrentPassword("");
-    setNewPassword("");
-    setConfirmPassword("");
-    setPasswordMessage({ tone: "ok", text: "Şifre güncellendi." });
+    try {
+      await changePassword(currentPassword, newPassword);
+      setCurrentPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+      setPasswordMessage({ tone: "ok", text: "Şifre güncellendi." });
+    } catch (err) {
+      setPasswordMessage({ tone: "error", text: err instanceof Error ? err.message : "Şifre güncellenemedi." });
+    } finally {
+      setPasswordBusy(false);
+    }
+  }
+
+  if (loading) {
+    return (
+      <div className="panel" style={{ padding: 28 }}>
+        <div className="row" style={{ justifyContent: "center", gap: 10 }}>
+          <span className="spinner" />
+          <span className="muted small">Ayarlar yükleniyor…</span>
+        </div>
+      </div>
+    );
   }
 
   return (
@@ -63,10 +105,22 @@ export function SettingsPanel({ initialNote }: Props) {
         </p>
       </div>
 
+      {loadError ? (
+        <div className="alert alert-error">
+          <span aria-hidden="true">⚠️</span>
+          <span>
+            {loadError}{" "}
+            <button type="button" className="btn btn-sm btn-ghost" onClick={() => void load()}>
+              Tekrar dene
+            </button>
+          </span>
+        </div>
+      ) : null}
+
       <div className="card">
         <h2 style={{ fontSize: 17, marginBottom: 6 }}>Link notu</h2>
         <p className="muted small" style={{ marginBottom: 14 }}>
-          Her link sayfasının altında, mesajın altında görünür. Başlık olarak ilk satır kalın gösterilir.
+          Her link sayfasının altında, mesajın altında görünür. İlk satır başlık olarak kalın gösterilir.
         </p>
 
         <textarea
@@ -81,14 +135,14 @@ export function SettingsPanel({ initialNote }: Props) {
         <div className="row-between" style={{ marginTop: 12 }}>
           <span className="tiny muted">{note.length} / 4000 karakter</span>
           <div className="row" style={{ gap: 8 }}>
-            <button type="button" className="btn btn-sm btn-ghost" onClick={() => setNote(initialNote)}>
+            <button type="button" className="btn btn-sm btn-ghost" onClick={() => setNote(savedNote)}>
               Geri al
             </button>
             <button
               type="button"
               className="btn btn-sm btn-primary"
-              onClick={handleSaveNote}
-              disabled={noteBusy || note === initialNote}
+              onClick={() => void handleSaveNote()}
+              disabled={noteBusy || note === savedNote}
             >
               {noteBusy ? <span className="spinner" /> : null}
               {noteBusy ? "Kaydediliyor…" : "Kaydet"}
@@ -110,7 +164,7 @@ export function SettingsPanel({ initialNote }: Props) {
       <div className="card">
         <h2 style={{ fontSize: 17, marginBottom: 6 }}>Panel şifresi</h2>
         <p className="muted small" style={{ marginBottom: 14 }}>
-          Şifre veritabanında scrypt özeti ile saklanır. Değişiklik anında geçerli olur.
+          Şifre Supabase Auth tarafından yönetilir ve veritabanında şifrelenmiş olarak saklanır.
         </p>
 
         <div className="grid-3" style={{ gap: 12 }}>
@@ -160,10 +214,8 @@ export function SettingsPanel({ initialNote }: Props) {
           <button
             type="button"
             className="btn btn-sm btn-primary"
-            onClick={handleChangePassword}
-            disabled={
-              passwordBusy || !currentPassword || !newPassword || !confirmPassword
-            }
+            onClick={() => void handleChangePassword()}
+            disabled={passwordBusy || !currentPassword || !newPassword || !confirmPassword}
           >
             {passwordBusy ? <span className="spinner" /> : null}
             {passwordBusy ? "Güncelleniyor…" : "Şifreyi güncelle"}
@@ -184,9 +236,9 @@ export function SettingsPanel({ initialNote }: Props) {
       <div className="card">
         <h2 style={{ fontSize: 17, marginBottom: 8 }}>Bilgi</h2>
         <ul className="small muted" style={{ paddingLeft: 18, margin: 0, display: "grid", gap: 8 }}>
-          <li>Oturumlar imzalı, httpOnly çerezle yönetilir ve 8 saat sonra dolar.</li>
-          <li>10 dakikada 8 hatalı denemeden sonra giriş geçici olarak kilitlenir.</li>
-          <li>Linkler 192 bit rastgele adreslerle üretilir; sırayla denenerek bulunamaz.</li>
+          <li>Site tamamen statik (GitHub Pages); veriler Supabase'de ve RLS ile korunuyor.</li>
+          <li>Tablo erişimi yalnızca admin e-postasıyla giriş yapmış oturuma açıktır.</li>
+          <li>Linkler 192 bit rastgele token ile üretilir; mesajlar arama motorlarına kapalıdır.</li>
         </ul>
       </div>
     </div>

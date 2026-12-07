@@ -1,31 +1,51 @@
 "use client";
 
-import { useActionState } from "react";
-import { useFormStatus } from "react-dom";
-import { loginAction } from "@/lib/actions";
-import type { LoginState } from "@/lib/types";
-
-function SubmitButton() {
-  const { pending } = useFormStatus();
-  return (
-    <button type="submit" className="btn btn-primary btn-block btn-lg" disabled={pending}>
-      {pending ? <span className="spinner" /> : null}
-      {pending ? "Kontrol ediliyor…" : "Giriş yap"}
-    </button>
-  );
-}
-
-const initialState: LoginState = null;
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { hasSession, signIn } from "@/lib/api";
 
 export function LoginForm() {
-  const [state, formAction] = useActionState(loginAction, initialState);
+  const router = useRouter();
+  const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [checking, setChecking] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    hasSession()
+      .then((ok) => {
+        if (!active) return;
+        if (ok) router.replace("/admin");
+        else setChecking(false);
+      })
+      .catch(() => {
+        if (active) setChecking(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [router]);
+
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      await signIn(password);
+      router.replace("/admin");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Giriş yapılamadı.");
+      setBusy(false);
+    }
+  }
 
   return (
-    <form action={formAction} className="stack" style={{ gap: 14 }}>
-      {state?.error ? (
+    <form onSubmit={handleSubmit} className="stack" style={{ gap: 14 }}>
+      {error ? (
         <div className="alert alert-error" role="alert">
           <span aria-hidden="true">⚠️</span>
-          <span>{state.error}</span>
+          <span>{error}</span>
         </div>
       ) : null}
 
@@ -40,16 +60,21 @@ export function LoginForm() {
           className="input"
           placeholder="••••••••••"
           autoComplete="current-password"
-          autoFocus
+          value={password}
+          onChange={(event) => setPassword(event.target.value)}
           required
           maxLength={200}
+          disabled={checking || busy}
         />
       </div>
 
-      <SubmitButton />
+      <button type="submit" className="btn btn-primary btn-block btn-lg" disabled={checking || busy || !password}>
+        {checking || busy ? <span className="spinner" /> : null}
+        {checking ? "Kontrol ediliyor…" : busy ? "Giriş yapılıyor…" : "Giriş yap"}
+      </button>
 
       <p className="tiny center" style={{ color: "var(--muted-2)", margin: 0 }}>
-        Şifre veritabanında scrypt ile özetlenmiş olarak saklanır.
+        Giriş Supabase Auth ile yapılır; şifre veritabanında şifrelenmiş olarak saklanır.
       </p>
     </form>
   );

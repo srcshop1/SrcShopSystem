@@ -1,40 +1,59 @@
 -- ============================================================
---  TrapRoom · Supabase şeması
---  Supabase Dashboard > SQL Editor > New query > bu dosyayı yapıştır > Run
---  Tekrar çalıştırılabilir (idempotent).
+--  TrapRoom · Supabase şeması (GitHub Pages / statik site sürümü)
+--
+--  Supabase Dashboard > SQL Editor > New query >
+--  bu dosyanın TAMAMINI yapıştır > Run
+--
+--  Not: Sayfa çevirisi açıkken kopyalamayın; SQL bozulur.
+--       Kopyalamadan önce çeviri simgesinden "Orijinali göster" seçin.
+--
+--  Bu şema tekrar çalıştırılabilir (idempotent).
 -- ============================================================
 
-create extension if not exists "pgcrypto";
+create extension if not exists pgcrypto;
 
 -- ------------------------------------------------------------
--- 1) AYARLAR  (admin şifresi + link notu)
+-- 1) AYARLAR
+--    admin_email : panele erişebilecek tek hesap
+--    link_note   : her mesajın altında görünen not
 -- ------------------------------------------------------------
-create table if not exists public.app_settings (
+create table if not exists public.tr_settings (
   key        text primary key,
   value      text not null,
   updated_at timestamptz not null default now()
 );
 
+insert into public.tr_settings (key, value)
+values ('admin_email', 'admin@traproom.app')
+on conflict (key) do nothing;
+
+insert into public.tr_settings (key, value)
+values (
+  'link_note',
+  E'Hesap Bilgilerini Değiştirmek İçin;\n\nSize verilen mail hesabı aslında yok, onu siz gmail uygulaması üzerinden oluşturup, CPM bilgilerini kendi üzerinize alabilirsiniz\n\nProfilimize Olumlu Değerlendirme Yaparsanız Çok Sevinirim ☺️'
+)
+on conflict (key) do nothing;
+
 -- ------------------------------------------------------------
--- 2) SLOTLAR  (1..50)  — hesap bilgileri burada tutulur
+-- 2) SLOTLAR (1..50)
 -- ------------------------------------------------------------
-create table if not exists public.slots (
+create table if not exists public.tr_slots (
   slot_no    integer primary key check (slot_no between 1 and 50),
   content    text not null default '',
   updated_at timestamptz not null default now()
 );
 
-insert into public.slots (slot_no)
+insert into public.tr_slots (slot_no)
 select generate_series(1, 50)
 on conflict (slot_no) do nothing;
 
 -- ------------------------------------------------------------
--- 3) LİNKLER  (her link bir slotun anlık kopyasını taşır)
+-- 3) LİNKLER (her link oluşturulduğu andaki metnin kopyasını taşır)
 -- ------------------------------------------------------------
-create table if not exists public.slot_links (
+create table if not exists public.tr_links (
   id         uuid primary key default gen_random_uuid(),
   token      text not null unique,
-  slot_no    integer not null references public.slots(slot_no) on delete cascade,
+  slot_no    integer not null references public.tr_slots(slot_no) on delete cascade,
   content    text not null,
   views      integer not null default 0,
   max_views  integer,                 -- null = sınırsız, 1 = tek kullanımlık
@@ -42,37 +61,117 @@ create table if not exists public.slot_links (
   created_at timestamptz not null default now()
 );
 
-create index if not exists slot_links_created_at_idx on public.slot_links (created_at desc);
-create index if not exists slot_links_slot_no_idx on public.slot_links (slot_no);
+create index if not exists tr_links_created_at_idx on public.tr_links (created_at desc);
+create index if not exists tr_links_slot_no_idx on public.tr_links (slot_no);
 
 -- ------------------------------------------------------------
--- 4) RLS  — tablolara SADECE service_role erişebilir.
---    (Politika tanımlamıyoruz: anon/authenticated anahtarıyla kimse okuyamaz.)
+-- 4) RLS
 -- ------------------------------------------------------------
-alter table public.app_settings enable row level security;
-alter table public.slots        enable row level security;
-alter table public.slot_links   enable row level security;
+alter table public.tr_settings enable row level security;
+alter table public.tr_slots    enable row level security;
+alter table public.tr_links    enable row level security;
 
-revoke all on public.app_settings from anon, authenticated;
-revoke all on public.slots        from anon, authenticated;
-revoke all on public.slot_links   from anon, authenticated;
+drop policy if exists tr_admin_settings on public.tr_settings;
+drop policy if exists tr_admin_slots    on public.tr_slots;
+drop policy if exists tr_admin_links    on public.tr_links;
+
+-- Tablolara anon erişimi kapalı; sadece "authenticated" rolü deneyebilir.
+revoke all on public.tr_settings from anon;
+revoke all on public.tr_slots    from anon;
+revoke all on public.tr_links    from anon;
+
+grant select, insert, update, delete on public.tr_settings to authenticated;
+grant select, insert, update, delete on public.tr_slots    to authenticated;
+grant select, insert, update, delete on public.tr_links    to authenticated;
 
 -- ------------------------------------------------------------
--- 5) BAŞLANGIÇ ŞİFRESİ
---    Şifre: Lolipop9901  (scrypt ile hash'lenmiş hâli)
---    Panelden (/admin/ayarlar) istediğin zaman değiştirebilirsin.
+-- 5) ADMIN KONTROLÜ
+--    Yalnızca tr_settings.admin_email ile eşleşen oturum admin sayılır.
 -- ------------------------------------------------------------
-insert into public.app_settings (key, value)
-values (
-  'password_hash',
-  'scrypt$16384$8$1$d5ed47eed049fb19616ea14a211b50fb$be43335f98be407eeb90a0cb683bc8de61a069c52672b3862ad4d4c136f8c8c07c044f991aa88549ea4831cfc7338213301c0544aa9e85b10c629efecd2982c7'
+create or replace function public.tr_is_admin()
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select exists (
+    select 1
+    from public.tr_settings s
+    where s.key = 'admin_email'
+      and lower(s.value) = lower(coalesce(auth.jwt() ->> 'email', ''))
+  );
+$$;
+
+revoke all on function public.tr_is_admin() from public;
+grant execute on function public.tr_is_admin() to authenticated;
+
+create policy tr_admin_settings on public.tr_settings
+  for all to authenticated
+  using (public.tr_is_admin())
+  with check (public.tr_is_admin());
+
+create policy tr_admin_slots on public.tr_slots
+  for all to authenticated
+  using (public.tr_is_admin())
+  with check (public.tr_is_admin());
+
+create policy tr_admin_links on public.tr_links
+  for all to authenticated
+  using (public.tr_is_admin())
+  with check (public.tr_is_admin());
+
+-- ------------------------------------------------------------
+-- 6) HERKESE AÇIK MESAJ FONKSİYONU
+--    Link sayfası bu fonksiyonu çağırır: token doğruysa içeriği döner,
+--    görüntüleme sayacını artırır. Token bilinmeden veri alınamaz.
+-- ------------------------------------------------------------
+create or replace function public.tr_get_message(p_token text)
+returns table (
+  status    text,
+  content   text,
+  note      text,
+  views     integer,
+  max_views integer
 )
-on conflict (key) do nothing;
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  rec       public.tr_links;
+  note_text text;
+begin
+  if p_token is null or length(p_token) < 10 then
+    return query select 'not_found'::text, null::text, null::text, 0, null::integer;
+    return;
+  end if;
 
--- Link sayfasının altında görünen not (panelden düzenlenebilir)
-insert into public.app_settings (key, value)
-values (
-  'link_note',
-  E'Hesap Bilgilerini Değiştirmek İçin;\n\nSize verilen mail hesabı aslında yok, onu siz gmail uygulaması üzerinden oluşturup, CPM bilgilerini kendi üzerinize alabilirsiniz\n\nProfilimize Olumlu Değerlendirme Yaparsanız Çok Sevinirim ☺️'
-)
-on conflict (key) do nothing;
+  select * into rec from public.tr_links where token = p_token;
+
+  if not found then
+    return query select 'not_found'::text, null::text, null::text, 0, null::integer;
+    return;
+  end if;
+
+  if rec.revoked then
+    return query select 'revoked'::text, null::text, null::text, rec.views, rec.max_views;
+    return;
+  end if;
+
+  if rec.max_views is not null and rec.views >= rec.max_views then
+    return query select 'used'::text, null::text, null::text, rec.views, rec.max_views;
+    return;
+  end if;
+
+  update public.tr_links set views = views + 1 where id = rec.id;
+
+  select value into note_text from public.tr_settings where key = 'link_note';
+
+  return query
+    select 'ok'::text, rec.content, coalesce(note_text, ''), rec.views + 1, rec.max_views;
+end;
+$$;
+
+revoke all on function public.tr_get_message(text) from public;
+grant execute on function public.tr_get_message(text) to anon, authenticated;

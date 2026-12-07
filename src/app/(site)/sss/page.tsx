@@ -50,15 +50,15 @@ const GROUPS = [
     items: [
       {
         q: "Panel şifresi nerede tutuluyor?",
-        a: "Veritabanında, scrypt özeti olarak. Ayarlar sayfasından dilediğin zaman değiştirebilirsin; değişiklik anında geçerli olur.",
+        a: "Supabase Auth'ta şifrelenmiş olarak. Ayarlar sayfasından dilediğin zaman değiştirebilirsin; değişiklik anında geçerli olur.",
       },
       {
         q: "Oturumum ne kadar açık kalır?",
-        a: "8 saat. Süre dolunca yeniden şifre girmen gerekir. Çıkış düğmesi çerezi hemen siler.",
+        a: "Tarayıcıda Supabase oturumu olarak tutulur; Çıkış yap dediğinde anında silinir. Ortak kullanılan bir cihazda işin bitince çıkış yap.",
       },
       {
         q: "Supabase bağlantısı kurulmazsa ne olur?",
-        a: "Site demo modunda açılır: her şey çalışır ama veriler yalnızca sunucu belleğinde kalır, yeniden başlatınca silinir. Kalıcı kullanım için ortam değişkenlerini tanımla.",
+        a: "Bağlantı bilgileri sitenin yapılandırma dosyasında tanımlıdır; Supabase projesi kapalıysa panel Veritabanı hatası gösterir. SQL şeması çalıştırılmamışsa aynı hata görünür.",
       },
     ],
   },
