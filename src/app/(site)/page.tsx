@@ -102,8 +102,8 @@ export default function HomePage() {
               İhtiyacın olan hesap, <span className="gradient-text">tek mesajla</span> elinde.
             </h1>
             <p className="lead">
-              SrcShop&apos;ta dijital hesap ve abonelikleri tek tek uğraşmadan alırsın. Bize yaz, ürünü seç
-              yap; teslimat sana özel bir bağlantıyla, dakikalar içinde gelir.
+              SrcShop&apos;ta dijital hesap ve abonelikleri tek tek uğraşmadan alırsın. Ne aradığını yaz, ürünü
+              birlikte seçelim; teslimat sana özel bir bağlantıyla, dakikalar içinde gelsin.
             </p>
             <div className="hero-actions">
               <Link href="#urunler" className="btn btn-primary btn-lg">
