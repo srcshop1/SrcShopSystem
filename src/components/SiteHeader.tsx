@@ -37,12 +37,6 @@ export function SiteHeader() {
             </Link>
           ))}
         </nav>
-
-        <div className="nav-actions">
-          <Link href="/iletisim" className="btn btn-primary btn-sm">
-            Sipariş ver
-          </Link>
-        </div>
       </div>
     </header>
   );
