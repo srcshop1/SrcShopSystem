@@ -241,7 +241,8 @@ export async function fetchMessage(token: string): Promise<MessageResult> {
     status: row.status as MessageResult["status"],
     content: (row.content as string) ?? null,
     note: (row.note as string) ?? null,
-    views: Number(row.views ?? 0),
-    maxViews: row.max_views === null || row.max_views === undefined ? null : Number(row.max_views),
+    views: Number(row.view_count ?? 0),
+    maxViews:
+      row.max_view_count === null || row.max_view_count === undefined ? null : Number(row.max_view_count),
   };
 }

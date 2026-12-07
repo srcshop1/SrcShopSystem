@@ -8,7 +8,7 @@ export const metadata: Metadata = {
 };
 
 export default function ContactPage() {
-  const mailto = `mailto:${SITE.contactEmail}?subject=${encodeURIComponent("TrapRoom · Destek")}`;
+  const mailto = `mailto:${SITE.contactEmail}?subject=${encodeURIComponent("SrcShop · Destek")}`;
 
   return (
     <section className="section">
