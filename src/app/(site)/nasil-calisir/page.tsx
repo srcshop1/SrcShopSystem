@@ -3,7 +3,7 @@ import Link from "next/link";
 
 export const metadata: Metadata = {
   title: "Nasıl Çalışır",
-  description: "SrcShop'ta sipariş nasıl verilir, ödeme ve teslimat nasıl işler?",
+  description: "SrcShop'ta alışveriş nasıl işler, ödeme ve teslimat nasıl yapılır?",
 };
 
 const STEPS = [
@@ -13,9 +13,9 @@ const STEPS = [
     points: ["Kategoriye göre seçim", "Stok bilgisi anında", "Süre ve paket seçenekleri"],
   },
   {
-    title: "2 · Siparişi ver",
+    title: "2 · Bize yaz",
     body: "İletişim sayfasından yaz; ürün, süre ve fiyatı netleştiriyoruz. Ödeme yöntemini birlikte belirliyoruz.",
-    points: ["Havale/EFT ve dijital yöntemler", "Ödeme öncesi net fiyat", "Sipariş takibi"],
+    points: ["Havale/EFT ve dijital yöntemler", "Ödeme öncesi net fiyat", "Talep takibi"],
   },
   {
     title: "3 · Teslimatı al",
@@ -30,7 +30,7 @@ export default function HowItWorksPage() {
       <div className="container">
         <div className="section-head">
           <span className="badge">
-            <span className="badge-dot" /> Sipariş süreci
+            <span className="badge-dot" /> Alışveriş süreci
           </span>
           <h2 style={{ marginTop: 14 }}>Nasıl çalışır?</h2>
           <p>
@@ -61,7 +61,7 @@ export default function HowItWorksPage() {
         <div className="card" style={{ marginTop: 26 }}>
           <h3 style={{ fontSize: 17, marginBottom: 10 }}>Teslimat nasıl geliyor?</h3>
           <p className="muted small">
-            Ödeme onaylandığında, sipariş ettiğin ürünün bilgileri yalnızca sana özel bir bağlantıya
+            Ödeme onaylandığında, aldığın ürünün bilgileri yalnızca sana özel bir bağlantıya
             yerleştirilir. Bağlantıyı açtığında hesap bilgilerini ve değiştirme notunu görürsün. Bu adres
             arama motorlarına kapalıdır ve başka biriyle paylaşılmaz.
           </p>
