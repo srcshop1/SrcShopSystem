@@ -10,7 +10,31 @@ Hesap bilgilerini **slotlardan** yönetip **tahmin edilemez linklerle** teslim e
 - `/l/<token>` → alıcının gördüğü mesaj sayfası: **Mesaj:** + girilen yazı + hesap değiştirme notu
 - Link oluşturulan slot, panelde **üstü çizili** görünür (link silinirse çizgi kalkar)
 
-## 1) Kurulum
+## 0) Tek dosyayla kurulum (önerilen)
+
+Her şey tek dosyada: **`kur.sh`**
+
+```bash
+bash kur.sh
+```
+
+Betik sırayla şunları yapar: Node kontrolü → Supabase bilgilerini sorar → `.env.local` yazar (oturum sırrını üretir) → `npm install` → SQL adımını gösterir → istersen dev sunucusunu başlatır.
+
+Sadece SQL lazımsa:
+
+```bash
+bash kur.sh --print-sql     # Supabase SQL Editor'e yapıştırılacak SQL
+```
+
+Parametreli (sorusuz) kullanım:
+
+```bash
+bash kur.sh --url "https://xxxx.supabase.co" --key "service_role_..." --no-start
+```
+
+`--db "<postgres-connection-string>"` verirsen ve makinede `psql` varsa SQL otomatik uygulanır.
+
+## 1) Elle kurulum
 
 ```bash
 npm install
@@ -61,6 +85,8 @@ npm run start
 
 Vercel: depoyu import et, yukarıdaki ortam değişkenlerini ekle, deploy et. (Build komutu `npm run build`.)
 
+> **GitHub Pages uygun değil.** Bu site sunucu tarafı çalışır (server action'lar, imzalı çerez, Supabase `service_role` anahtarı yalnızca sunucuda). Pages yalnızca statik dosya servis ettiği için `/admin`, şifre girişi ve link oluşturma Pages'te çalışmaz. Node çalıştıran bir yer kullan: Vercel, Netlify (Next.js runtime), Railway, Render veya kendi VPS'in. GitHub Actions'ı yalnızca Vercel deploy'u tetiklemek veya `npm run build` kontrolü için kullanabilirsin.
+
 ## 4) Demo modu
 
 Ortam değişkenleri tanımlı değilse uygulama **demo modu**nda açılır: her şey çalışır ama veriler yalnızca sunucu belleğinde tutulur ve yeniden başlatınca silinir. Panelde ve giriş ekranında sarı uyarı görünür. Kalıcı kullanım için 1–2. adımları tamamlayın.
@@ -87,6 +113,7 @@ Ortam değişkenleri tanımlı değilse uygulama **demo modu**nda açılır: her
 ## 7) Dosya yapısı
 
 ```
+kur.sh                       Tek dosyalık kurulum + çalıştırma betiği (SQL gömülü)
 supabase/schema.sql          Supabase tabloları + RLS + başlangıç şifresi
 src/lib/store.ts             Veri katmanı (Supabase / demo)
 src/lib/auth.ts              Oturum çerezi, şifre kontrolü, deneme sınırı
