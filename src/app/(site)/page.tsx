@@ -36,7 +36,7 @@ const ADVANTAGES = [
   {
     icon: "⚡",
     title: "Hızlı teslimat",
-    text: "Sipariş onaylandıktan sonra bilgiler genellikle birkaç dakika içinde sana ulaşır.",
+    text: "Ödeme onaylandıktan sonra bilgiler genellikle birkaç dakika içinde sana ulaşır.",
   },
   {
     icon: "🛡️",
@@ -51,7 +51,7 @@ const ADVANTAGES = [
   {
     icon: "🔒",
     title: "Gizlilik",
-    text: "Sipariş bilgilerin yalnızca sana özel bir bağlantıyla paylaşılır, başkası göremez.",
+    text: "Hesap bilgilerin yalnızca sana özel bir bağlantıyla paylaşılır, başkası göremez.",
   },
 ];
 
@@ -61,7 +61,7 @@ const STEPS = [
     text: "Kategorilerden ihtiyacın olan ürünü belirle ve stok durumunu sor.",
   },
   {
-    title: "Siparişi ver",
+    title: "Bize yaz",
     text: "İletişim sayfasından bize yaz; ödeme yöntemini ve detayları birlikte netleştirelim.",
   },
   {
@@ -73,7 +73,7 @@ const STEPS = [
 const FAQ = [
   {
     q: "Teslimat ne kadar sürer?",
-    a: "Ödeme onayından sonra genellikle 5–15 dakika içinde. Yoğun saatlerde bu süre biraz uzayabilir; sipariş sırasında sana tahmini süreyi söylüyoruz.",
+    a: "Ödeme onayından sonra genellikle 5–15 dakika içinde. Yoğun saatlerde bu süre biraz uzayabilir; yazdığında sana tahmini süreyi söylüyoruz.",
   },
   {
     q: "Hesap çalışmazsa ne olur?",
@@ -81,7 +81,7 @@ const FAQ = [
   },
   {
     q: "Ödemeyi nasıl yapıyorum?",
-    a: "Sipariş öncesi bize yazdığında güncel ödeme yöntemlerini ve tutarı paylaşıyoruz. Havale/EFT ve popüler dijital yöntemler kullanılıyor.",
+    a: "Bize yazdığında güncel ödeme yöntemlerini ve tutarı paylaşıyoruz. Havale/EFT ve popüler dijital yöntemler kullanılıyor.",
   },
   {
     q: "Bilgilerim kimseyle paylaşılır mı?",
@@ -102,7 +102,7 @@ export default function HomePage() {
               İhtiyacın olan hesap, <span className="gradient-text">tek mesajla</span> elinde.
             </h1>
             <p className="lead">
-              SrcShop&apos;ta dijital hesap ve abonelikleri tek tek uğraşmadan alırsın. Siparişini ver, ödemeni
+              SrcShop&apos;ta dijital hesap ve abonelikleri tek tek uğraşmadan alırsın. Bize yaz, ürünü seç
               yap; teslimat sana özel bir bağlantıyla, dakikalar içinde gelir.
             </p>
             <div className="hero-actions">
@@ -136,13 +136,13 @@ export default function HomePage() {
                 <span className="mock-dot" />
                 <span className="mock-dot" />
                 <span className="tiny muted" style={{ marginLeft: 8 }}>
-                  srcshop / sipariş
+                  srcshop / teslimat
                 </span>
               </div>
               <div className="mock-body">
                 <div className="row-between">
                   <span className="small" style={{ fontWeight: 700 }}>
-                    Sipariş #1042
+                    Talep #1042
                   </span>
                   <span className="badge badge-success">Hazır</span>
                 </div>
@@ -177,7 +177,7 @@ export default function HomePage() {
         <div className="container">
           <div className="section-head">
             <h2>Kategoriler</h2>
-            <p>Aradığın ürünü seç, stok ve fiyat için bize yaz. Her sipariş ayrı ayrı ilgilenilir.</p>
+            <p>Aradığın ürünü seç, stok ve fiyat için bize yaz. Her talep ayrı ayrı ilgilenilir.</p>
           </div>
           <div className="grid-3">
             {CATEGORIES.map((category) => (
@@ -230,7 +230,7 @@ export default function HomePage() {
       <section className="section" id="adimlar">
         <div className="container">
           <div className="section-head">
-            <h2>Üç adımda sipariş</h2>
+            <h2>Üç adımda alışveriş</h2>
             <p>Karmaşık sepet yok. Yaz, anlaş, teslimatı al.</p>
           </div>
           <div className="grid-3">

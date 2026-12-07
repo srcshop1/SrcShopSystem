@@ -4,11 +4,11 @@ import { SITE } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "İletişim",
-  description: "Sipariş, stok ve destek için SrcShop iletişim bilgileri.",
+  description: "Ürün, stok ve destek için SrcShop iletişim bilgileri.",
 };
 
 export default function ContactPage() {
-  const mailto = `mailto:${SITE.contactEmail}?subject=${encodeURIComponent("SrcShop · Sipariş")}`;
+  const mailto = `mailto:${SITE.contactEmail}?subject=${encodeURIComponent("SrcShop · Ürün talebi")}`;
 
   return (
     <section className="section">
@@ -66,7 +66,7 @@ export default function ContactPage() {
 
         <div className="cta-band" style={{ marginTop: 26 }}>
           <h2>Stoklar güncel</h2>
-          <p>Bugün sipariş verirsen çoğu ürün aynı gün teslim edilir.</p>
+          <p>Bugün yazarsan çoğu ürün aynı gün teslim edilir.</p>
           <a className="btn btn-primary btn-lg" href={mailto}>
             Bize yaz
           </a>

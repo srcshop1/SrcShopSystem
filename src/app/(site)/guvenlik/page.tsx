@@ -13,7 +13,7 @@ const ITEMS = [
   },
   {
     title: "Ödeme öncesi net fiyat",
-    text: "Sipariş öncesi tutarı ve süreyi yazılı olarak netleştiriyoruz; sonradan ek ücret çıkmaz.",
+    text: "Önceden tutarı ve süreyi yazılı olarak netleştiriyoruz; sonradan ek ücret çıkmaz.",
   },
   {
     title: "Özel teslimat bağlantısı",
@@ -29,7 +29,7 @@ const ITEMS = [
   },
   {
     title: "Yazışarak destek",
-    text: "Sipariş öncesi ve sonrası aynı kişiyle konuşursun; sorunun takipsiz kalmaz.",
+    text: "Öncesinde ve sonrasında aynı kişiyle konuşursun; sorunun takipsiz kalmaz.",
   },
 ];
 
@@ -60,7 +60,7 @@ export default function SafeShoppingPage() {
         <div className="card" style={{ marginTop: 22 }}>
           <h3 style={{ fontSize: 17, marginBottom: 10 }}>Alışveriş öncesi kontrol listesi</h3>
           <ul className="stack small muted" style={{ paddingLeft: 18, margin: 0 }}>
-            <li>Ürünün süresini ve neyi kapsadığını sipariş öncesi sor.</li>
+            <li>Ürünün süresini ve neyi kapsadığını önceden sor.</li>
             <li>Ödemeyi yalnızca bize ait iletişim adreslerinden onayladıktan sonra yap.</li>
             <li>Teslimat bağlantısını kimseyle paylaşma; bağlantı senin erişimindir.</li>
             <li>Sorun olursa teslimattan sonraki ilk saat içinde yaz, birlikte çözelim.</li>
@@ -69,7 +69,7 @@ export default function SafeShoppingPage() {
 
         <div className="cta-band" style={{ marginTop: 26 }}>
           <h2>Bir sorun mu var?</h2>
-          <p>Sipariş öncesi veya sonrası, yazman yeterli.</p>
+          <p>Öncesinde veya sonrasında, yazman yeterli.</p>
           <Link href="/iletisim" className="btn btn-primary btn-lg">
             İletişime geç
           </Link>
