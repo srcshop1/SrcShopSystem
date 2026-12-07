@@ -274,7 +274,7 @@ export default function HomePage() {
             <span className="badge">
               <span className="badge-dot" /> Stoklar güncel
             </span>
-            <h2 style={{ marginTop: 14 }}>Sipariş için bize yaz</h2>
+            <h2 style={{ marginTop: 14 }}>Bize yaz</h2>
             <p>Ne aradığını söyle, uygun ürünü ve fiyatı birlikte netleştirelim. Yanıt süresi genellikle dakikalar.</p>
             <Link href="/iletisim" className="btn btn-primary btn-lg">
               İletişime geç

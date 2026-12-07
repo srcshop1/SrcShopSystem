@@ -8,14 +8,12 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: "*",
         allow: "/",
+        // Teslimat sayfaları arama motorlarına kapalı (yönetim sayfaları ayrıca noindex taşır).
         disallow: [
-          "/admin",
-          "/admin/",
           "/mesaj",
           "/mesaj/",
-          "/TrapRoom/admin",
+          "/SrcShopSystem/mesaj",
           "/TrapRoom/mesaj",
-          "/SrcShop/admin",
           "/SrcShop/mesaj",
         ],
       },

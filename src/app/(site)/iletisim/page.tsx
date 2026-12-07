@@ -19,7 +19,7 @@ export default function ContactPage() {
           </span>
           <h2 style={{ marginTop: 14 }}>Bize ulaş</h2>
           <p>
-            Sipariş vermek, stok sormak veya teslimatla ilgili bir sorun için yaz. Genellikle dakikalar içinde
+            Ürün sormak, bilgi almak veya teslimatla ilgili bir sorun için yaz. Genellikle dakikalar içinde
             dönüyoruz.
           </p>
         </div>
@@ -68,7 +68,7 @@ export default function ContactPage() {
           <h2>Stoklar güncel</h2>
           <p>Bugün sipariş verirsen çoğu ürün aynı gün teslim edilir.</p>
           <a className="btn btn-primary btn-lg" href={mailto}>
-            Sipariş için yaz
+            Bize yaz
           </a>
         </div>
       </div>
