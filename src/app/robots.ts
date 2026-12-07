@@ -15,6 +15,8 @@ export default function robots(): MetadataRoute.Robots {
           "/mesaj/",
           "/TrapRoom/admin",
           "/TrapRoom/mesaj",
+          "/SrcShop/admin",
+          "/SrcShop/mesaj",
         ],
       },
     ],
