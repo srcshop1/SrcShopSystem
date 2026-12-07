@@ -1,8 +1,10 @@
 import Link from "next/link";
+import { LegacyPathRedirect } from "@/components/LegacyPathRedirect";
 
 export default function NotFound() {
   return (
     <main className="message-page">
+      <LegacyPathRedirect />
       <div className="card message-card center">
         <div style={{ fontSize: 30, marginBottom: 8 }} aria-hidden="true">
           🧭
