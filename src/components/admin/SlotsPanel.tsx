@@ -22,6 +22,11 @@ function initialDrafts(slots: SlotView[]): Record<number, string> {
 export function SlotsPanel({ slots, links }: Props) {
   const router = useRouter();
   const linkedSlots = useMemo(() => new Set(links.map((link) => link.slot_no)), [links]);
+  const linksBySlot = useMemo(() => {
+    const map = new Map<number, LinkView>();
+    for (const link of links) map.set(link.slot_no, link);
+    return map;
+  }, [links]);
 
   const [drafts, setDrafts] = useState<Record<number, string>>(() => initialDrafts(slots));
   const [openSlot, setOpenSlot] = useState<number | null>(null);
@@ -221,6 +226,16 @@ export function SlotsPanel({ slots, links }: Props) {
                         spellCheck={false}
                         aria-label={`${slot.slot_no}. slot metni`}
                       />
+
+                      {isLinked && linksBySlot.get(slot.slot_no)?.content !== slot.content ? (
+                        <div className="alert alert-warning" style={{ fontSize: 12.5 }}>
+                          <span aria-hidden="true">ℹ️</span>
+                          <span>
+                            Bu slotun linki eski metni gösteriyor. Güncel metni paylaşmak için Link Oluştur
+                            sayfasından linki silip yeniden oluştur.
+                          </span>
+                        </div>
+                      ) : null}
 
                       <div className="slot-toolbar">
                         <span className="slot-hint">
