@@ -9,10 +9,16 @@ export function LoginForm() {
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [checking, setChecking] = useState(true);
+  const [, setChecking] = useState(true);
 
   useEffect(() => {
     let active = true;
+
+    // Oturum kontrolü takılırsa formu kilitlemesin: 3 sn sonra yine de göster.
+    const timer = window.setTimeout(() => {
+      if (active) setChecking(false);
+    }, 3000);
+
     hasSession()
       .then((ok) => {
         if (!active) return;
@@ -22,13 +28,16 @@ export function LoginForm() {
       .catch(() => {
         if (active) setChecking(false);
       });
+
     return () => {
       active = false;
+      window.clearTimeout(timer);
     };
   }, [router]);
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!password || busy) return;
     setBusy(true);
     setError(null);
     try {
@@ -64,17 +73,18 @@ export function LoginForm() {
           onChange={(event) => setPassword(event.target.value)}
           required
           maxLength={200}
-          disabled={checking || busy}
+          disabled={busy}
+          autoFocus
         />
       </div>
 
-      <button type="submit" className="btn btn-primary btn-block btn-lg" disabled={checking || busy || !password}>
-        {checking || busy ? <span className="spinner" /> : null}
-        {checking ? "Kontrol ediliyor…" : busy ? "Giriş yapılıyor…" : "Giriş yap"}
+      <button type="submit" className="btn btn-primary btn-block btn-lg" disabled={busy || !password}>
+        {busy ? <span className="spinner" /> : null}
+        {busy ? "Giriş yapılıyor…" : "Giriş yap"}
       </button>
 
       <p className="tiny center" style={{ color: "var(--muted-2)", margin: 0 }}>
-        Giriş Supabase Auth ile yapılır; şifre veritabanında şifrelenmiş olarak saklanır.
+        Şifre veritabanında şifrelenmiş olarak saklanır.
       </p>
     </form>
   );

@@ -15,6 +15,11 @@ export function AdminGate({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     let active = true;
 
+    // Ağ yavaşsa "Oturum kontrol ediliyor…" ekranında takılı kalmasın.
+    const timer = window.setTimeout(() => {
+      if (active) setState((current) => (current === "loading" ? "ready" : current));
+    }, 5000);
+
     hasSession()
       .then((ok) => {
         if (!active) return;
@@ -27,6 +32,7 @@ export function AdminGate({ children }: { children: React.ReactNode }) {
 
     return () => {
       active = false;
+      window.clearTimeout(timer);
     };
   }, [router]);
 

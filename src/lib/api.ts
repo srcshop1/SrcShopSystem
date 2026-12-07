@@ -48,8 +48,14 @@ export async function signIn(password: string): Promise<void> {
     password,
   });
   if (error) {
-    if (error.message.toLowerCase().includes("invalid login")) {
-      throw new Error("Şifre hatalı.");
+    const message = error.message.toLowerCase();
+    if (message.includes("failed to fetch") || message.includes("network")) {
+      throw new Error("Sunucuya ulaşılamadı. İnternet bağlantını kontrol edip tekrar dene.");
+    }
+    if (message.includes("invalid login") || message.includes("invalid credentials")) {
+      throw new Error(
+        "Şifre hatalı ya da hesap yok. Supabase → Authentication → Users'ta admin@traproom.app kullanıcısı ve şifresi kontrol edilmeli.",
+      );
     }
     if (error.message.toLowerCase().includes("email not confirmed")) {
       throw new Error("Hesap e-postası doğrulanmamış. Supabase panelinden kullanıcıyı onayla.");
