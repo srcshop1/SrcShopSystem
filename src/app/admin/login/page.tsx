@@ -13,10 +13,10 @@ export default function AdminLoginPage() {
       <div className="card auth-card">
         <div className="brand">
           <span className="brand-mark" aria-hidden="true">
-            T
+            S
           </span>
           <span>
-            Trap<span className="muted">Room</span>
+            Src<span className="muted">Shop</span>
           </span>
         </div>
 

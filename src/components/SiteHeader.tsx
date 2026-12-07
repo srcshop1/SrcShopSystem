@@ -17,12 +17,12 @@ export function SiteHeader() {
   return (
     <header className="site-header">
       <div className="container site-header-inner">
-        <Link href="/" className="brand" aria-label="TrapRoom ana sayfa">
+        <Link href="/" className="brand" aria-label="SrcShop ana sayfa">
           <span className="brand-mark" aria-hidden="true">
-            T
+            S
           </span>
           <span>
-            Trap<span className="muted">Room</span>
+            Src<span className="muted">Shop</span>
           </span>
         </Link>
 

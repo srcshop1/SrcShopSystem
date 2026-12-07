@@ -30,10 +30,10 @@ export function AdminSidebar() {
       <div>
         <div className="brand" style={{ fontSize: 15 }}>
           <span className="brand-mark" aria-hidden="true">
-            T
+            S
           </span>
           <span>
-            Trap<span className="muted">Room</span>
+            Src<span className="muted">Shop</span>
           </span>
         </div>
         <div className="tiny" style={{ color: "var(--muted-2)", marginTop: 8 }}>

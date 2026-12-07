@@ -13,10 +13,10 @@ function Shell({ children }: { children: React.ReactNode }) {
         <div className="row-between" style={{ marginBottom: 16, padding: "0 4px" }}>
           <Link href="/" className="brand" style={{ fontSize: 15 }}>
             <span className="brand-mark" aria-hidden="true">
-              T
+              S
             </span>
             <span>
-              Trap<span className="muted">Room</span>
+              Src<span className="muted">Shop</span>
             </span>
           </Link>
           <span className="badge">

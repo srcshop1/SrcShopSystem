@@ -1,4 +1,4 @@
-name: Deploy TrapRoom to GitHub Pages
+name: Deploy SrcShop to GitHub Pages
 
 on:
   push:

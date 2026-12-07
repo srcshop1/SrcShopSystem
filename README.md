@@ -1,4 +1,4 @@
-# TrapRoom
+# SrcShop
 
 Hesap bilgilerini **slotlardan** yönetip **tahmin edilemez linklerle** teslim etmek için yapılmış, **tamamen statik** (GitHub Pages) + **Supabase** uygulaması.
 
@@ -40,7 +40,7 @@ Böylece panele yalnızca senin hesabın girebilir.
 Depoda `.github/workflows/deploy-pages.yml` hazır: `main`'e her push'ta statik build alıp Pages'e yükler.
 
 1. **Settings → Pages → Build and deployment → Source: GitHub Actions**
-2. `main`'e push (veya Actions → *Deploy TrapRoom to GitHub Pages* → **Run workflow**)
+2. `main`'e push (veya Actions → *Deploy SrcShop to GitHub Pages* → **Run workflow**)
 3. Site: `https://srcshop1.github.io/TrapRoom/`
 4. Panel: `https://srcshop1.github.io/TrapRoom/admin/` → şifre **`Lolipop9901`**
 

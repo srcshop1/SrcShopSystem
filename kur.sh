@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ============================================================
-#  TrapRoom · tek dosyalık yardımcı betik
+#  SrcShop · tek dosyalık yardımcı betik
 #
 #    bash kur.sh              → bağımlılıkları kur + lokal sunucuyu başlat
 #    bash kur.sh --print-sql  → Supabase SQL Editor'e yapıştırılacak SQL
@@ -152,13 +152,15 @@ create policy tr_admin_links on public.tr_links
 --    Link sayfası bu fonksiyonu çağırır: token doğruysa içeriği döner,
 --    görüntüleme sayacını artırır. Token bilinmeden veri alınamaz.
 -- ------------------------------------------------------------
+drop function if exists public.tr_get_message(text);
+
 create or replace function public.tr_get_message(p_token text)
 returns table (
-  status    text,
-  content   text,
-  note      text,
-  views     integer,
-  max_views integer
+  status         text,
+  content        text,
+  note           text,
+  view_count     integer,
+  max_view_count integer
 )
 language plpgsql
 security definer
@@ -173,12 +175,12 @@ begin
     return;
   end if;
 
-  select * into rec from public.tr_links where token = p_token;
-
-  if not found then
+  if not exists (select 1 from public.tr_links where token = p_token) then
     return query select 'not_found'::text, null::text, null::text, 0, null::integer;
     return;
   end if;
+
+  select * into rec from public.tr_links where token = p_token;
 
   if rec.revoked then
     return query select 'revoked'::text, null::text, null::text, rec.views, rec.max_views;
@@ -201,7 +203,6 @@ $$;
 
 revoke all on function public.tr_get_message(text) from public;
 grant execute on function public.tr_get_message(text) to anon, authenticated;
-
 TRAPROOM_SQL
 )
 

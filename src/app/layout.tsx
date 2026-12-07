@@ -3,13 +3,13 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: {
-    default: "TrapRoom · Hesap teslimlerinde güvenli mesaj",
-    template: "%s · TrapRoom",
+    default: "SrcShop · Hesap teslimlerinde güvenli mesaj",
+    template: "%s · SrcShop",
   },
   description:
     "Hesap bilgilerini tek kullanımlık, tahmin edilemez bağlantılarla paylaşın. Panelden 50 slota bilgi yükle, link oluştur, teslim et.",
   robots: { index: true, follow: true },
-  applicationName: "TrapRoom",
+  applicationName: "SrcShop",
 };
 
 export const viewport: Viewport = {

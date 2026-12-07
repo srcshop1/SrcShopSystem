@@ -3,7 +3,7 @@ import Link from "next/link";
 
 export const metadata: Metadata = {
   title: "Nasıl Çalışır",
-  description: "Slot doldur, link oluştur, teslim et. TrapRoom akışının tamamı üç adımda.",
+  description: "Slot doldur, link oluştur, teslim et. SrcShop akışının tamamı üç adımda.",
 };
 
 const STEPS = [
@@ -34,7 +34,7 @@ export default function HowItWorksPage() {
           </span>
           <h2 style={{ marginTop: 14 }}>Nasıl çalışır?</h2>
           <p>
-            TrapRoom’un tek işi var: bir slotta yazan bilgiyi, sadece doğru kişinin açabileceği bir sayfaya
+            SrcShop’un tek işi var: bir slotta yazan bilgiyi, sadece doğru kişinin açabileceği bir sayfaya
             dönüştürmek.
           </p>
         </div>
